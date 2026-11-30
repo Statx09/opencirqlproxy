@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 
 import HostCard from "./components/HostCard";
 import DiscoveryPage from "./components/DiscoveryPage";
@@ -17,6 +17,7 @@ import TestingInbox from "./components/TestingInbox";
 import NotificationsModal from "./components/NotificationsModal";
 import ConnectionsContent from "./components/ConnectionsContent";
 import SayThanksModal from "./components/SayThanksModal";
+import Founding100Modal from "./components/Founding100Modal";
 import ProfileModal from "./components/ProfileModal";
 import ProfileTab from "./components/ProfileTab/ProfileTab";
 
@@ -46,7 +47,7 @@ const [showSettings, setShowSettings] = useState(false);
 const [walletBalance, setWalletBalance] = useState(0);
 const [activeCallId, setActiveCallId] = useState(null);
 const [showPaymentOverlay, setShowPaymentOverlay] = useState(false);
-const [paymentAmount, setPaymentAmount] = useState(100);
+const [paymentAmount, setPaymentAmount] = useState("100");
 
 const loadWalletBalance = useCallback(async () => {
   if (!user?.id) {
@@ -1112,6 +1113,70 @@ const [showStatusModal, setShowStatusModal] = useState(false);
 
 const { statuses, reload: reloadStatuses } = useStatusFeed();
 
+const sharedPulseId =
+  typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("pulse")
+    : null;
+
+const [showSharedPulse, setShowSharedPulse] = useState(Boolean(sharedPulseId));
+const [sharedPulse, setSharedPulse] = useState(null);
+const [sharedPulseLoading, setSharedPulseLoading] = useState(Boolean(sharedPulseId));
+const [sharedPulseError, setSharedPulseError] = useState(false);
+
+React.useEffect(() => {
+  if (!sharedPulseId) return;
+
+  let cancelled = false;
+
+  const loadSharedPulse = async () => {
+    setSharedPulseLoading(true);
+    setSharedPulseError(false);
+
+    const { data: status, error: statusError } = await supabase
+      .from("live_statuses")
+      .select("*")
+      .eq("id", sharedPulseId)
+      .maybeSingle();
+
+    if (cancelled) return;
+
+    if (statusError || !status) {
+      if (statusError) console.error("SHARED PULSE LOAD ERROR:", statusError);
+      setSharedPulse(null);
+      setSharedPulseError(true);
+      setSharedPulseLoading(false);
+      return;
+    }
+
+    let profile = null;
+
+    if (status.user_id) {
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, user_id, alias, name, avatar_url")
+        .eq("user_id", status.user_id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("SHARED PULSE PROFILE ERROR:", profileError);
+      }
+
+      profile = profileData || null;
+    }
+
+    if (cancelled) return;
+
+    setSharedPulse({ ...status, profile });
+    setSharedPulseLoading(false);
+  };
+
+  loadSharedPulse();
+
+  return () => {
+    cancelled = true;
+  };
+}, [sharedPulseId]);
+
 React.useEffect(() => {
   if (!user?.id || !feedHighlightsEnabled) return;
 
@@ -1165,6 +1230,29 @@ const closeModal = useCallback(() => {
   setSelectedProfile(null);
   setSelectedHost(null);
 }, []);
+
+const openFounding100 = useCallback(() => {
+  setShowNetwork(false);
+  setActiveModal("founding100");
+}, []);
+
+const openCiriChat = useCallback(() => {
+  const ciriId = "15281081-5bab-46a6-9a54-db8683c5cd75";
+  const ciriHost = hosts.find(
+    (host) => host?.user_id === ciriId || host?.id === ciriId
+  );
+
+  setShowNetwork(false);
+
+  if (!ciriHost) {
+    console.warn("CIRI: Profile not found in loaded hosts.");
+    return;
+  }
+
+  setSelectedHost(ciriHost);
+  setSelectedProfile(null);
+  setActiveModal("messages");
+}, [hosts]);
 
 const swipeFilteredHosts = (hosts || []).map(normalizeHost).filter((h) => { const q = swipeSearchQuery.trim().toLowerCase(); const vals = (v) => Array.isArray(v) ? v.join(" ") : String(v || ""); const t = [h.name, vals(h.topics), vals(h.intents || h.intent_tags), vals(h.expressions || h.expression_badges)].join(" ").toLowerCase(); const terms = { ai_hosts:["ai","artificial intelligence"], social:["friendship","social","community"], professionals:["professional","expert","career","business"], consulting:["consult","advisor"], opportunities:["opportunity","hiring","investment","income","earning"], collaboration:["collaboration","partnership","project"], languages:["language","translation"], support:["support","help","advice","mentor"], podcasting:["podcast"], promotion:["promotion","marketing"], freelancers:["freelance","contractor"] }; return (!q || t.includes(q)) && (swipeSearchFilter === "all" || (terms[swipeSearchFilter] || []).some((x) => t.includes(x))); });
 const safeLength = swipeFilteredHosts.length;
@@ -1775,6 +1863,31 @@ break;
     [user, current, next, prev, markNotificationsRead, markMessagesRead]
   );
 
+  if (sharedPulseId && showSharedPulse) {
+    return (
+      <StatusFeedModal
+        statuses={sharedPulse ? [sharedPulse] : []}
+        user={user}
+        onClose={() => {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("pulse");
+          window.history.replaceState(
+            {},
+            "",
+            cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+          );
+          setShowSharedPulse(false);
+        }}
+        onOpenProfile={handleOpenProfile}
+        onAction={handleAction}
+        reloadStatuses={reloadStatuses}
+        showComposer={false}
+        loading={sharedPulseLoading}
+        loadError={sharedPulseError}
+      />
+    );
+  }
+
   if (!hasHosts) {
     return <div style={{ color: "#fff", padding: 20 }}>Loading...</div>;
   }
@@ -1939,72 +2052,23 @@ break;
 
   {showNetwork && (
     <div style={networkDropdown(theme)}>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 8,
-        }}
-      >
-        {[
-          "Free to use",
-          "No ads",
-          "Verified profiles",
-          "Direct host earnings",
-          "Real people, real conversations",
-        ].map((item) => (
-          <div
-            key={item}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              padding: "7px 2px",
-            }}
-          >
-            <span
-              style={{
-                width: 5,
-                height: 5,
-                borderRadius: "50%",
-                background: "rgba(255,255,255,.7)",
-                flexShrink: 0,
-              }}
-            />
-            <span
-              style={{
-                fontSize: 10,
-                lineHeight: 1.35,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              {item}
-            </span>
-          </div>
-        ))}
+  <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
+    {['Discover', 'Connect', 'Call', 'Earn'].map((item, index) => (
+      <div key={item} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <span style={{ width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", background: "rgba(148,163,184,.13)", fontSize: 10, fontWeight: 800, flexShrink: 0 }}>{index + 1}</span>
+        <div><div style={{ fontSize: 11, fontWeight: 700, color: theme.text }}>{item}</div><div style={{ fontSize: 10, lineHeight: 1.4, opacity: 0.62 }}>{["Find people and profiles that interest you.", "Build connections and start conversations.", "Connect through voice and video calls.", "Earn from paid interactions when enabled."][index]}</div></div>
       </div>
-
-      <div
-        style={{
-          height: 1,
-          margin: "8px 0 10px",
-          background: "rgba(255,255,255,.07)",
-        }}
-      />
-
-      <div
-        style={{
-          padding: "2px 2px 1px",
-          fontSize: 9,
-          lineHeight: 1.45,
-          opacity: 0.5,
-          letterSpacing: "0.01em",
-        }}
-      >
-        Independent peer-to-peer network
-      </div>
-    </div>
+    ))}
+  </div>
+  <div style={{ height: 1, background: "rgba(148,163,184,.16)", margin: "12px 0" }} />
+  <button type="button" style={networkInfoRow} onClick={openFounding100}>
+    <span><span style={{ display: "block", fontSize: 11, fontWeight: 750, color: theme.text }}>Founding 100</span><span style={{ display: "block", fontSize: 10, opacity: 0.62, marginTop: 3 }}>Apply to become an early community member</span></span><span style={networkArrow}>›</span>
+  </button>
+  <button type="button" style={networkInfoRow} onClick={openCiriChat}>
+    <span><span style={{ display: "block", fontSize: 11, fontWeight: 750, color: theme.text }}>Ask Ciri</span><span style={{ display: "block", fontSize: 10, opacity: 0.62, marginTop: 3 }}>Have a question? Start a conversation</span></span><span style={networkArrow}>›</span>
+  </button>
+  <div style={{ marginTop: 12, padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(34,197,94,.28)", background: "rgba(34,197,94,.08)", color: "#4ade80", boxShadow: "0 0 18px rgba(34,197,94,.18)", fontSize: 10, lineHeight: 1.5, textAlign: "center" }}>Free to join and explore. No ads. Any paid interactions are clearly shown before you proceed.</div>
+</div>
   )}
 </div>
 
@@ -3132,47 +3196,60 @@ break;
       >
         Add funds to your Cirql balance.
       </div>
-          <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[5, 10, 25, 50, 100].map((amount) => (
-              <button
-                key={amount}
-                type="button"
-                onClick={() => setPaymentAmount(amount)}
-                style={{
-                  flex: 1,
-                  height: 32,
-                  borderRadius: 8,
-                  border: `1px solid ${paymentAmount === amount ? "#22c55e" : theme.border}`,
-                  background: paymentAmount === amount ? "rgba(34,197,94,.12)" : "transparent",
-                  color: paymentAmount === amount ? "#22c55e" : theme.text,
-                  fontSize: 9,
-                  fontWeight: 750,
-                  cursor: "pointer",
-                }}
-              >
+              <button key={amount} type="button" onClick={() => setPaymentAmount(String(amount))} style={{ flex: 1, height: 32, borderRadius: 8, border: `1px solid ${Number(paymentAmount) === amount ? "#22c55e" : theme.border}`, background: Number(paymentAmount) === amount ? "rgba(34,197,94,.12)" : "transparent", color: Number(paymentAmount) === amount ? "#22c55e" : theme.text, fontSize: 9, fontWeight: 750, cursor: "pointer" }}>
                 ${amount}
               </button>
             ))}
           </div>
-        <div style={{ fontSize: 9, opacity: 0.45 }}>
-          Amount
-        </div>
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: 24,
-            fontWeight: 800,
-          }}
-        >
-          ${paymentAmount.toFixed(2)}
-        </div>
+          <div style={{ fontSize: 9, opacity: 0.55 }}>Custom amount (USD)</div>
+          <input type="number" min="1" max="500" step="0.01" inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} placeholder="Enter amount" style={{ marginTop: 6, width: "100%", boxSizing: "border-box", height: 44, borderRadius: 10, border: `1px solid ${theme.border}`, background: "rgba(255,255,255,.035)", color: theme.text, padding: "0 12px", fontSize: 18, fontWeight: 750, outline: "none" }} />
+          <div style={{ marginTop: 5, fontSize: 9, opacity: 0.4 }}>Minimum $1.00 - Maximum $500.00</div>
 
       <button
         type="button"
         onClick={async () => {
-          const r = await fetch("/api/snapscan-create-payment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: user.id, amount: paymentAmount }) });
-          const { paymentUrl } = await r.json();
-          if (paymentUrl) window.open(paymentUrl, "snapscan_payment", "width=430,height=760,resizable=yes,scrollbars=yes");
+          const amount = Number(paymentAmount);
+          if (!Number.isFinite(amount) || amount < 1 || amount > 500 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001) {
+            alert("Enter an amount between $1.00 and $500.00, with no more than two decimal places.");
+            return;
+          }
+          const popup = window.open("about:blank", "snapscan_payment", "width=430,height=760,resizable=yes,scrollbars=yes");
+
+          if (!popup) {
+            alert("Please allow pop-ups to continue with your payment.");
+            return;
+          }
+
+          try {
+            const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+            if (sessionError || !session?.access_token) {
+              throw new Error("Your session has expired. Please sign in again.");
+            }
+
+            const response = await fetch("/api/snapscan-create-payment", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${session.access_token}`,
+              },
+              body: JSON.stringify({ amount }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.paymentUrl) {
+              throw new Error(result.error || "Could not create payment.");
+            }
+
+            popup.location.href = result.paymentUrl;
+          } catch (error) {
+            popup.close();
+            console.error("SnapScan payment error:", error);
+            alert(error.message || "Unable to start payment. Please try again.");
+          }
         }}
         style={{
           marginTop: 14,
@@ -3187,7 +3264,7 @@ break;
           cursor: "pointer",
         }}
       >
-        Add ${paymentAmount.toFixed(2)}
+        Add ${Number(paymentAmount || 0).toFixed(2)}
       </button>
 
       <button
@@ -3363,6 +3440,13 @@ break;
     onAction={handleAction}
   />
 )}
+
+      {activeModal === "founding100" && (
+        <Founding100Modal
+          user={user}
+          onClose={closeModal}
+        />
+      )}
 
       {activeModal === "sayThanks" && selectedHost && (
         <SayThanksModal
@@ -3625,7 +3709,8 @@ const networkDropdown = (theme) => ({
   position: "absolute",
   top: 40,
   left: 0,
-  width: 228,
+  width: 310,
+  maxWidth: "calc(100vw - 24px)",
   padding: 16,
   borderRadius: 16,
   background: theme.mode === "dark" ? "rgba(15,23,42,.96)" : "rgba(248,250,252,.96)",

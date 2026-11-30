@@ -70,7 +70,7 @@ export default function DiscoveryPulsePanel({ user, onSelectHost }) {
   if (loading) {
     return (
       <div style={wrap}>
-        <p style={{ color: "#94a3b8" }}>Loading pulse...</p>
+        <p style={{ color: "#94a3b8" }}>Loading Feed...</p>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default function DiscoveryPulsePanel({ user, onSelectHost }) {
   return (
     <div style={wrap}>
       <div style={header}>
-        <h3 style={{ margin: 0 }}>Discovery Pulse</h3>
+        <h3 style={{ margin: 0 }}>Discovery Feed</h3>
         <span style={liveDot}>● live</span>
       </div>
 

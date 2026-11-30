@@ -12,6 +12,9 @@ export default function StatusFeedModal({
   onOpenProfile,
   reloadStatuses,
   onAction,
+  showComposer = true,
+  loading = false,
+  loadError = false,
 }) {
   const handlePost = async ({ content, expression, post_type = "moment", topic = null, proposed_rate = null, imageFile = null }) => {
     console.log("Posting...", {
@@ -73,7 +76,7 @@ export default function StatusFeedModal({
 
   return (
     <ModalShell
-      title="Pulse"
+      title="Feed"
       onClose={onClose}
       zIndex={90000}
     >
@@ -81,20 +84,28 @@ export default function StatusFeedModal({
 
         {/* SCROLLABLE FEED */}
         <div style={feedWrap}>
-          <LiveFeed
-            statuses={statuses}
-            user={user}
-            onOpenProfile={onOpenProfile}
-            onAction={onAction}
-          />
+          {loading ? (
+            <div style={stateMessage}>Loading Feed...</div>
+          ) : loadError ? (
+            <div style={stateMessage}>
+              This post could not be found or is no longer available.
+            </div>
+          ) : (
+            <LiveFeed
+              statuses={statuses}
+              user={user}
+              onOpenProfile={onOpenProfile}
+              onAction={onAction}
+            />
+          )}
         </div>
 
         {/* BOTTOM COMPOSER */}
-        <div style={composerWrap}>
-          <LiveComposer
-            onPost={handlePost}
-          />
-        </div>
+        {showComposer && user?.id && (
+          <div style={composerWrap}>
+            <LiveComposer onPost={handlePost} />
+          </div>
+        )}
 
       </div>
     </ModalShell>
@@ -102,6 +113,13 @@ export default function StatusFeedModal({
 }
 
 /* ================= STYLES ================= */
+
+const stateMessage = {
+  padding: 24,
+  textAlign: "center",
+  color: "#8b95a7",
+  lineHeight: 1.5,
+};
 
 const container = {
   display: "flex",

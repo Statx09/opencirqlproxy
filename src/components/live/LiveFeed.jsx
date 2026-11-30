@@ -3,7 +3,7 @@ import {
   Heart,
   MessageCircle,
   Send,
-  UserRound,
+  Share2,
 } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient";
 import { useTheme } from "../../context/ThemeContext";
@@ -237,16 +237,43 @@ export default function LiveFeed({
     }
   };
 
-  const handleMessage = (event, status) => {
+  const handleSubmitToCirqlX = async (event, status) => {
     event.stopPropagation();
 
-    if (status) {
-      const host = normalizeHost(status.profile || status);
+    if (!user?.id || !status?.id) return;
 
-      console.log("LIVEFEED MESSAGE CLICK", host);
-
-      onAction?.("messages", host);
+    if (status.user_id !== user.id) {
+      alert("You can only submit your own posts.");
+      return;
     }
+
+    const confirmed = window.confirm(
+      "Submit this post to Cirql?\n\n" +
+      "I give Cirql permission to feature this post on its official X account.\n\n" +
+      "\u2022 My Cirql profile will be credited.\n" +
+      "\u2022 My post may be shortened or reformatted without changing its meaning.\n" +
+      "\u2022 Submission does not guarantee publication.\n" +
+      "\u2022 Cirql will review and manually select submissions.\n\n" +
+      "Do you agree and want to submit?"
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from("pulse_x_submissions")
+      .insert({ status_id: status.id, user_id: user.id });
+
+    if (error) {
+      if (error.code === "23505") {
+        alert("This post has already been submitted to Cirql.");
+        return;
+      }
+      console.error("CIRQL X SUBMISSION ERROR:", error);
+      alert("We could not submit your post. Please try again.");
+      return;
+    }
+
+    alert("Your post has been submitted for Cirql review!");
   };
 
   const loadComments = async (statusId) => {
@@ -390,24 +417,38 @@ export default function LiveFeed({
   const handleShare = async (event, status) => {
     event.stopPropagation();
 
-    const shareText = status.content || "";
-    const shareUrl = window.location.href;
+    if (!status?.id) return;
+
+    const shareText = "Check out this post on Cirql:";
+    const shareUrl = new URL(
+      window.location.origin + window.location.pathname
+    );
+
+    shareUrl.searchParams.set("pulse", status.id);
+
+    const postUrl = shareUrl.toString();
+    const xShareUrl = new URL("https://x.com/intent/post");
+    xShareUrl.searchParams.set("text", shareText);
+    xShareUrl.searchParams.set("url", postUrl);
 
     try {
       if (navigator.share) {
         await navigator.share({
+          title: "Cirql Feed",
           text: shareText,
-          url: shareUrl,
+          url: postUrl,
         });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(
-          `${shareText}\n${shareUrl}`
+      } else {
+        window.open(
+          xShareUrl.toString(),
+          "_blank",
+          "noopener,noreferrer"
         );
-
-        alert("Post link copied.");
       }
     } catch (error) {
-      console.log("Share cancelled:", error);
+      if (error.name !== "AbortError") {
+        console.error("FEED SHARE ERROR:", error);
+      }
     }
   };
 
@@ -454,7 +495,7 @@ const isCommentsOpen =
 
             <div style={avatarColumn}>
               <button
-                type="button"
+                type="button" disabled={!user?.id}
                 style={avatarButton}
                 onClick={(event) =>
                   openProfile(
@@ -479,7 +520,7 @@ const isCommentsOpen =
 
               <div style={header}>
                 <button
-                  type="button"
+                  type="button" disabled={!user?.id}
                   style={{ ...nameButton, color: theme.text }}
                   onClick={(event) =>
                     openProfile(
@@ -562,6 +603,7 @@ const isCommentsOpen =
 
                 <button
                   type="button"
+                  hidden={!user?.id}
                   style={{
                     ...actionButton,
                     color: isLiked
@@ -618,26 +660,16 @@ const isCommentsOpen =
                     {count}
                   </span>
                 </button>
-
-
-                {/* MESSAGE */}
-
+                {/* SUBMIT TO CIRQL X */}
                 <button
                   type="button"
+                  hidden={!user?.id || status.user_id !== user.id}
                   style={actionButton}
-                  onClick={(event) =>
-                    handleMessage(
-                      event,
-                      status
-                    )
-                  }
-                  title="Message"
+                  onClick={(event) => handleSubmitToCirqlX(event, status)}
+                  title="Submit to Cirql X"
+                  aria-label="Submit to Cirql X"
                 >
-                  <Send
-                    size={17}
-                    strokeWidth={2}
-                  />
-
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.29 19.49h2.039L6.486 3.24H4.298z" /></svg>
                 </button>
 
                 {/* SHARE */}
@@ -646,14 +678,12 @@ const isCommentsOpen =
                   type="button"
                   style={actionButton}
                   onClick={(event) =>
-                    openProfile(
-                      event,
-                      status
-                    )
+                    handleShare(event, status)
                   }
-                  title="View Profile"
+                  title="Share post"
+                  aria-label="Share post"
                 >
-                  <UserRound
+                  <Share2
                     size={17}
                     strokeWidth={2}
                   />
@@ -716,6 +746,7 @@ const isCommentsOpen =
                   )}
 
                   <form
+                    hidden={!user?.id}
                     style={commentForm}
                     onSubmit={(event) =>
                       submitComment(

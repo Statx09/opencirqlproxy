@@ -95,8 +95,8 @@ export default function GlassBar({
         <button
           style={{ ...iconBtn, color: theme.text }}
           onClick={() => onAction("status")}
-          aria-label="Pulse"
-          title="Pulse"
+          aria-label="Feed"
+          title="Feed"
         >
           <RadioTower size={21} strokeWidth={2.1} />
         </button>

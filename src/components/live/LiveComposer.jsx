@@ -1,3 +1,4 @@
+
 import React, { useState, useRef } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { Paperclip, Smile } from "lucide-react";
@@ -5,8 +6,7 @@ import { useTheme } from "../../context/ThemeContext";
 
 console.log("NEW LIVE COMPOSER LOADED");
 
-export default function LiveComposer({ onPost }) {
-
+export default function LiveComposer({ onPost, onCreateRequest }) {
   const { theme } = useTheme();
 
   const [text, setText] = useState("");
@@ -25,21 +25,29 @@ export default function LiveComposer({ onPost }) {
   const submit = async () => {
     if ((!text.trim() && !imageFile) || isSubmitting) return;
     setIsSubmitting(true);
+
     try {
       const result = await onPost?.({
         content: text.trim(),
         expression: null,
         post_type: postType,
         topic: topic.trim() || null,
-        proposed_rate: postType === "call_request" && proposedRate !== "" ? Number(proposedRate) : null,
+        proposed_rate:
+          postType === "call_request" && proposedRate !== ""
+            ? Number(proposedRate)
+            : null,
         imageFile,
       });
+
       if (result === false) return;
+
       setText("");
       setTopic("");
       setProposedRate("");
       setImageFile(null);
+
       if (imagePreview) URL.revokeObjectURL(imagePreview);
+
       setImagePreview(null);
       setShowEmoji(false);
     } catch (error) {
@@ -58,7 +66,6 @@ export default function LiveComposer({ onPost }) {
 
   return (
     <div style={wrap}>
-
       <div
         style={{
           ...composerBox,
@@ -66,12 +73,16 @@ export default function LiveComposer({ onPost }) {
           border: `1px solid ${theme.border}`,
         }}
       >
-{postType !== "moment" && (
+        {postType !== "moment" && (
           <input
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="What would you like to discuss?"
-            style={{ margin: "0 12px 12px", padding: "10px", borderRadius: "8px" }}
+            style={{
+              margin: "0 12px 12px",
+              padding: "10px",
+              borderRadius: "8px",
+            }}
           />
         )}
 
@@ -83,62 +94,121 @@ export default function LiveComposer({ onPost }) {
             value={proposedRate}
             onChange={(e) => setProposedRate(e.target.value)}
             placeholder="Optional budget per minute ($)"
-            style={{ margin: "0 12px 12px", padding: "10px", borderRadius: "8px" }}
+            style={{
+              margin: "0 12px 12px",
+              padding: "10px",
+              borderRadius: "8px",
+            }}
           />
         )}
 
-        <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async (event) => {
-  const file = event.target.files?.[0];
-  event.target.value = "";
-  if (!file) return;
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file) return;
 
-  if (file.size > 10 * 1024 * 1024) {
-    alert("Please choose an image smaller than 10 MB.");
-    return;
-  }
+            if (file.size > 10 * 1024 * 1024) {
+              alert("Please choose an image smaller than 10 MB.");
+              return;
+            }
 
-  let bitmap = null;
-  try {
-    bitmap = await createImageBitmap(file, {
-      resizeWidth: 1600,
-      resizeQuality: "high",
-    });
+            let bitmap = null;
 
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            try {
+              bitmap = await createImageBitmap(file, {
+                resizeWidth: 1600,
+                resizeQuality: "high",
+              });
 
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not prepare image canvas.");
+              const scale = Math.min(
+                1,
+                1600 / Math.max(bitmap.width, bitmap.height)
+              );
 
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    bitmap = null;
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(
+                1,
+                Math.round(bitmap.width * scale)
+              );
+              canvas.height = Math.max(
+                1,
+                Math.round(bitmap.height * scale)
+              );
 
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-    if (!blob) throw new Error("Image compression failed.");
+              const context = canvas.getContext("2d");
+              if (!context) {
+                throw new Error("Could not prepare image canvas.");
+              }
 
-    const baseName = file.name.replace(/\.[^.]+$/, "") || "feed-photo";
-    const optimizedFile = new File([blob], `${baseName}.jpg`, {
-      type: "image/jpeg",
-      lastModified: Date.now(),
-    });
+              context.drawImage(
+                bitmap,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+              );
 
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImageFile(optimizedFile);
-    setImagePreview(URL.createObjectURL(blob));
-  } catch (error) {
-    console.error("FEED IMAGE PREPARATION ERROR:", error);
-    alert("This photo could not be prepared. Please try a smaller JPG or PNG.");
-  } finally {
-    bitmap?.close?.();
-  }
-}} />
+              bitmap.close();
+              bitmap = null;
 
-{imagePreview && <img src={imagePreview} alt="Selected post preview"
-  style={{ display: "block", width: "calc(100% - 24px)", maxHeight: 260, objectFit: "cover", borderRadius: 14, margin: "0 12px 12px" }} />}
-<textarea
+              const blob = await new Promise((resolve) =>
+                canvas.toBlob(resolve, "image/jpeg", 0.82)
+              );
+
+              if (!blob) {
+                throw new Error("Image compression failed.");
+              }
+
+              const baseName =
+                file.name.replace(/\.[^.]+$/, "") || "feed-photo";
+
+              const optimizedFile = new File(
+                [blob],
+                `${baseName}.jpg`,
+                {
+                  type: "image/jpeg",
+                  lastModified: Date.now(),
+                }
+              );
+
+              if (imagePreview) {
+                URL.revokeObjectURL(imagePreview);
+              }
+
+              setImageFile(optimizedFile);
+              setImagePreview(URL.createObjectURL(blob));
+            } catch (error) {
+              console.error("FEED IMAGE PREPARATION ERROR:", error);
+              alert(
+                "This photo could not be prepared. Please try a smaller JPG or PNG."
+              );
+            } finally {
+              bitmap?.close?.();
+            }
+          }}
+        />
+
+        {imagePreview && (
+          <img
+            src={imagePreview}
+            alt="Selected post preview"
+            style={{
+              display: "block",
+              width: "calc(100% - 24px)",
+              maxHeight: 260,
+              objectFit: "cover",
+              borderRadius: 14,
+              margin: "0 12px 12px",
+            }}
+          />
+        )}
+
+        <textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -149,75 +219,152 @@ export default function LiveComposer({ onPost }) {
           }}
         />
 
+        {/* COMPOSER TOOLBAR */}
         <div
           style={{
             ...toolbar,
             borderTop: `1px solid ${theme.border}`,
           }}
         >
-
-          <div style={{ position: "relative", display: "inline-flex" }}>
-  {showAttachmentMenu && (
-    <div style={{
-      position: "absolute", bottom: "calc(100% + 8px)", left: 0, zIndex: 30,
-      display: "flex", flexDirection: "column", padding: 8,
-      border: "1px solid " + theme.border, borderRadius: 12,
-      background: theme.surface, boxShadow: "0 4px 18px rgba(0,0,0,.16)"
-    }}>
-      <button type="button" disabled={isSubmitting}
-        onClick={() => {
-          setShowAttachmentMenu(false);
-          imageInputRef.current?.click();
-        }}
-        style={{
-          display: "flex", alignItems: "center", gap: 8,
-          border: 0, borderRadius: 8, padding: "9px 12px",
-          background: "transparent", color: theme.text,
-          cursor: "pointer", whiteSpace: "nowrap"
-        }}>
-        <Paperclip size={16} /> Picture
-      </button>
-    </div>
-  )}
-  <button type="button" aria-label="Attachments" title="Attachments"
-    disabled={isSubmitting}
-    onClick={() => setShowAttachmentMenu((value) => !value)}
-    style={{
-      width: 40, height: 40, display: "inline-flex",
-      alignItems: "center", justifyContent: "center",
-      border: "1px solid " + theme.border, borderRadius: 10,
-      background: "transparent", color: theme.text,
-      cursor: "pointer", flexShrink: 0
-    }}>
-    <Paperclip size={18} />
-  </button>
-</div>
-          <button
-            type="button"
-            aria-label="Add emoji"
-            onClick={() =>
-              setShowEmoji((v) => !v)
-            }
+          {/* LEFT: ATTACH + EMOJI */}
+          <div
             style={{
-              ...emojiButton,
-              background: theme.background,
-              border: `1px solid ${theme.border}`,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
             }}
           >
-            <Smile size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={submit} disabled={isSubmitting}
-            style={postBtn}
+            <div
+              style={{
+                position: "relative",
+                display: "inline-flex",
+              }}
+            >
+              {showAttachmentMenu && (
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: "calc(100% + 8px)",
+                    left: 0,
+                    zIndex: 30,
+                    display: "flex",
+                    flexDirection: "column",
+                    padding: 8,
+                    border: "1px solid " + theme.border,
+                    borderRadius: 12,
+                    background: theme.surface,
+                    boxShadow: "0 4px 18px rgba(0,0,0,.16)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setShowAttachmentMenu(false);
+                      imageInputRef.current?.click();
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      border: 0,
+                      borderRadius: 8,
+                      padding: "9px 12px",
+                      background: "transparent",
+                      color: theme.text,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <Paperclip size={16} /> Picture
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                aria-label="Attachments"
+                title="Attachments"
+                disabled={isSubmitting}
+                onClick={() =>
+                  setShowAttachmentMenu((value) => !value)
+                }
+                style={{
+                  width: 40,
+                  height: 40,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "1px solid " + theme.border,
+                  borderRadius: 10,
+                  background: "transparent",
+                  color: theme.text,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                <Paperclip size={18} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              aria-label="Add emoji"
+              onClick={() => setShowEmoji((v) => !v)}
+              style={{
+                ...emojiButton,
+                background: theme.surface,
+                border: `1px solid ${theme.border}`,
+                color: theme.text,
+                flexShrink: 0,
+              }}
+            >
+              <Smile size={18} />
+            </button>
+          </div>
+
+          {/* RIGHT: CREATE REQUEST + POST */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
           >
-            Post
-          </button>
+            {onCreateRequest && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={onCreateRequest}
+                style={{
+                  border: 0,
+                  background: "transparent",
+                  color: theme.text,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  padding: "8px 4px",
+                  cursor: isSubmitting ? "not-allowed" : "pointer",
+                  whiteSpace: "nowrap",
+                  opacity: isSubmitting ? 0.5 : 1,
+                }}
+              >
+                + Create Converstaion Request
+              </button>
+            )}
 
+            <button
+              type="button"
+              onClick={submit}
+              disabled={isSubmitting}
+              style={postBtn}
+            >
+              Post
+            </button>
+          </div>
         </div>
-
       </div>
 
+      {/* EMOJI PICKER */}
       {showEmoji && (
         <div
           style={{
@@ -237,16 +384,19 @@ export default function LiveComposer({ onPost }) {
             if (event.key === "Escape") setShowEmoji(false);
           }}
         >
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "2px 4px 8px",
-            color: theme.text,
-            fontSize: 12,
-            fontWeight: 700,
-          }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "2px 4px 8px",
+              color: theme.text,
+              fontSize: 12,
+              fontWeight: 700,
+            }}
+          >
             <span>Emoji</span>
+
             <button
               type="button"
               aria-label="Close emoji picker"
@@ -265,6 +415,7 @@ export default function LiveComposer({ onPost }) {
               ×
             </button>
           </div>
+
           <EmojiPicker
             onEmojiClick={addEmoji}
             theme={theme.mode === "dark" ? "dark" : "light"}
@@ -273,11 +424,9 @@ export default function LiveComposer({ onPost }) {
           />
         </div>
       )}
-
     </div>
   );
 }
-
 
 /* ================= STYLES ================= */
 
@@ -341,3 +490,4 @@ const emojiBox = {
   display: "flex",
   justifyContent: "flex-start",
 };
+

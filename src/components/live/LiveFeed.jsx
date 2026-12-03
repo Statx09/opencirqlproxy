@@ -549,35 +549,137 @@ const isCommentsOpen =
                 </span>
               </div>
 
-              {status.post_type && status.post_type !== "moment" && (
-                <div style={{ marginTop: 8, marginBottom: 6 }}>
-                  <span style={{
-                    display: "inline-block",
-                    padding: "4px 8px",
-                    borderRadius: 999,
-                    background: status.post_type === "call_request" ? "#ede9fe" : "#dbeafe",
-                    color: status.post_type === "call_request" ? "#6d28d9" : "#1d4ed8",
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}>
-                    {status.post_type === "call_request" ? "Looking for a call" : "Looking to chat"}
-                  </span>
-                  {status.topic && (
-                    <div style={{ marginTop: 6, fontSize: 14 }}>
-                      Topic: {status.topic}
-                    </div>
-                  )}
-                  {status.post_type === "call_request" && status.proposed_rate != null && (
-                    <div style={{ marginTop: 4, fontSize: 13, color: "#8b95a7" }}>
-                      Proposed budget: ${Number(status.proposed_rate).toFixed(2)}/min
-                    </div>
+                            {status.post_type && status.post_type !== "moment" && (
+                <div style={{ marginTop: 10, marginBottom: 10 }}>
+                  {status.post_type === "profile_share" ? (
+                    <button type="button" disabled={!status.profile} onClick={(event) => openProfile(event, status)} style={{ display: "block", width: "100%", textAlign: "left", padding: 12, borderRadius: 14, border: `1px solid ${theme.border}`, background: theme.mode === "dark" ? "rgba(255,255,255,.04)" : "#f8fafc", color: theme.text, cursor: status.profile ? "pointer" : "default" }}>
+                      {status.profile?.banner_url && <img src={status.profile.banner_url} alt="" loading="lazy" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 10 }} />}
+                      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+                        <img src={status.profile?.avatar_url || avatar} alt="" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover" }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 15, fontWeight: 700 }}>{status.profile?.name || status.profile?.alias || name}</div>
+                          {status.profile?.alias && <div style={{ fontSize: 12, opacity: .7 }}>@{status.profile.alias}</div>}
+                          {status.profile?.headline && <div style={{ fontSize: 13, marginTop: 4 }}>{status.profile.headline}</div>}
+                        </div>
+                      </div>
+                      <div style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: "#3b82f6" }}>VIEW FULL PROFILE →</div>
+                    </button>
+                  ) : status.conversation_request ? (
+                    <>
+                      <div style={{
+                        display: "inline-block",
+                        padding: "5px 10px",
+                        borderRadius: 999,
+                        background: "#dbeafe",
+                        color: "#1d4ed8",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}>
+                        Conversation Request
+                      </div>
+
+                      <div style={{
+                        marginTop: 9,
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: theme.text,
+                      }}>
+                        {status.conversation_request.topic}
+                      </div>
+
+                      {status.conversation_request.description && (
+                        <div style={{
+                          marginTop: 6,
+                          fontSize: 14,
+                          lineHeight: 1.5,
+                          color: theme.text,
+                          opacity: 0.85,
+                          whiteSpace: "pre-wrap",
+                        }}>
+                          {status.conversation_request.description}
+                        </div>
+                      )}
+
+                      <div style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 7,
+                        marginTop: 12,
+                      }}>
+                        {Number(status.conversation_request.offer_message_rate) > 0 && (
+                          <span style={requestRateChip}>
+                            Messages: ${Number(status.conversation_request.offer_message_rate).toFixed(2)}
+                          </span>
+                        )}
+
+                        {Number(status.conversation_request.offer_voice_rate) > 0 && (
+                          <span style={requestRateChip}>
+                            Voice: ${Number(status.conversation_request.offer_voice_rate).toFixed(2)}/min
+                          </span>
+                        )}
+
+                        {Number(status.conversation_request.offer_video_rate) > 0 && (
+                          <span style={requestRateChip}>
+                            Video: ${Number(status.conversation_request.offer_video_rate).toFixed(2)}/min
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{
+                        marginTop: 10,
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        background: theme.mode === "dark"
+                          ? "rgba(59,130,246,.10)"
+                          : "rgba(59,130,246,.07)",
+                        border: `1px solid ${theme.border}`,
+                        fontSize: 13,
+                        color: theme.text,
+                      }}>
+                        <div>
+                          Total conversation budget: <strong>${Number(status.conversation_request.budget_total).toFixed(2)} USD</strong>
+                        </div>
+                        <div style={{ marginTop: 4, color: "#8b95a7" }}>
+                          {status.conversation_request.acceptance_mode === "instant"
+                            ? "First eligible person to respond gets the opportunity."
+                            : "The requester will review interested people and choose one."}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{
+                        display: "inline-block",
+                        padding: "4px 8px",
+                        borderRadius: 999,
+                        background: status.post_type === "call_request" ? "#ede9fe" : "#dbeafe",
+                        color: status.post_type === "call_request" ? "#6d28d9" : "#1d4ed8",
+                        fontSize: 12,
+                        fontWeight: 600,
+                      }}>
+                        {status.post_type === "call_request" ? "Looking for a call" : "Looking to chat"}
+                      </span>
+
+                      {status.topic && (
+                        <div style={{ marginTop: 6, fontSize: 14 }}>
+                          Topic: {status.topic}
+                        </div>
+                      )}
+
+                      {status.post_type === "call_request" && status.proposed_rate != null && (
+                        <div style={{ marginTop: 4, fontSize: 13, color: "#8b95a7" }}>
+                          Proposed budget: ${Number(status.proposed_rate).toFixed(2)}/min
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
-
               {/* CONTENT */}
 
-              <div style={{ ...content, color: theme.text }}>{status.content}</div>
+              {status.post_type !== "profile_share" && (
+                <div style={{ ...content, color: theme.text }}>{status.content}</div>
+              )}
               {status.image_url && (
                 <img
                   src={status.image_url}
@@ -820,7 +922,16 @@ const isCommentsOpen =
 /* =====================================================
    FEED
 ===================================================== */
-
+const requestRateChip = {
+  display: "inline-block",
+  padding: "6px 9px",
+  borderRadius: 8,
+  background: "rgba(59,130,246,.10)",
+  border: "1px solid rgba(59,130,246,.22)",
+  color: "#60a5fa",
+  fontSize: 12,
+  fontWeight: 600,
+};
 const feed = {
   width: "100%",
   display: "flex",

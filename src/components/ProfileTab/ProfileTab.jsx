@@ -6,7 +6,7 @@ import IntentSection from "./IntentSection";
 import IdentitySection from "./IdentitySection";
 import ProfileVerificationCard from "../ProfileVerificationCard";
 
-export default function ProfileTab({ user, onViewCard, onProfileSaved }) {
+export default function ProfileTab({ user, onViewCard, onProfileSaved, onShareToFeed }) {
   const [tab, setTab] = useState("profile");
   const [loading, setLoading] = useState(false);
 
@@ -316,16 +316,19 @@ console.log("PROFILE UPSERT RESULT:", JSON.stringify({ data, error }, null, 2));
       Upload Banner
     </label>
   </div>
-      {/* VIEW MY CARD */}
-      {onViewCard && (
-        <div style={logoutRow}>
-          <button
-            type="button"
-            onClick={onViewCard}
-            style={uploadBtnSmall}
-          >
-            View My Card
-          </button>
+      {/* PROFILE ACTIONS */}
+      {(onViewCard || onShareToFeed) && (
+        <div style={{ ...logoutRow, gap: 8 }}>
+          {onViewCard && (
+            <button type="button" onClick={onViewCard} style={uploadBtnSmall}>
+              View My Card
+            </button>
+          )}
+          {onShareToFeed && (
+            <button type="button" disabled={!profile || loading} onClick={() => onShareToFeed(profile)} style={uploadBtnSmall}>
+              Share to Feed
+            </button>
+          )}
         </div>
       )}
 
@@ -1503,6 +1506,7 @@ const mediaCount = {
   marginTop: 8,
   marginBottom: 0,
 };
+
 
 
 

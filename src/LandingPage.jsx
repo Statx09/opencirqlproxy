@@ -3376,6 +3376,19 @@ break;
           <ProfileTab
   user={user}
   onViewCard={() => { const ownCard = hosts.find((h) => h.user_id === user?.id || h.id === user?.id); if (ownCard) handleAction("expandedHostCard", ownCard); else console.error("Your saved profile was not found in hosts."); }}
+  onShareToFeed={async (profile) => {
+  if (!user?.id || !profile) return;
+  try {
+    const { error } = await supabase.from("live_statuses").insert({ user_id: user.id, content: "Check out my profile", expression: null, post_type: "profile_share", topic: null, proposed_rate: null, image_url: null, created_at: new Date().toISOString() });
+    if (error) throw error;
+    closeModal();
+    await reloadStatuses();
+    setShowStatusModal(true);
+  } catch (error) {
+    console.error("PROFILE SHARE ERROR DETAILS:", JSON.stringify({ code: error?.code, message: error?.message, details: error?.details, hint: error?.hint }, null, 2), error);
+    alert("Could not share your profile to the feed.");
+  }
+} }
   onProfileSaved={async () => {
     const dismissedKey = `upcall-push-onboarding-dismissed:${user.id}`;
 

@@ -1,9 +1,11 @@
-import React from "react";
+
+import React, { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
 import ModalShell from "./ui/ModalShell";
 import LiveComposer from "./live/LiveComposer";
 import LiveFeed from "./live/LiveFeed";
+import ConversationRequestModal from "./live/ConversationRequestModal";
 
 export default function StatusFeedModal({
   statuses = [],
@@ -16,6 +18,8 @@ export default function StatusFeedModal({
   loading = false,
   loadError = false,
 }) {
+  const [showRequestModal, setShowRequestModal] = useState(false);
+
   const handlePost = async ({ content, expression, post_type = "moment", topic = null, proposed_rate = null, imageFile = null }) => {
     console.log("Posting...", {
       content,
@@ -48,6 +52,7 @@ export default function StatusFeedModal({
       image_url = publicData?.publicUrl || null;
       if (!image_url) return false;
     }
+
     const { data, error } = await supabase
       .from("live_statuses")
       .insert({
@@ -103,11 +108,22 @@ export default function StatusFeedModal({
         {/* BOTTOM COMPOSER */}
         {showComposer && user?.id && (
           <div style={composerWrap}>
-            <LiveComposer onPost={handlePost} />
+            <LiveComposer
+              onPost={handlePost}
+              onCreateRequest={() => setShowRequestModal(true)}
+            />
           </div>
         )}
 
       </div>
+
+      {/* DEDICATED CONVERSATION REQUEST FORM */}
+      {showRequestModal && (
+        <ConversationRequestModal
+          onClose={() => setShowRequestModal(false)}
+          onCreated={reloadStatuses}
+        />
+      )}
     </ModalShell>
   );
 }
@@ -145,3 +161,5 @@ const composerWrap = {
   backdropFilter: "blur(18px)",
   WebkitBackdropFilter: "blur(18px)",
 };
+
+

@@ -561,6 +561,24 @@ export default function CirqlXAdminReview({ user }) {
 
               {submission.submission_status === "approved" && (
                 <div style={{ marginTop: 14 }}>
+                 <button
+  type="button"
+  style={{
+    ...styles.button,
+    width: "100%",
+    background: "#15803d",
+    marginBottom: 10,
+  }}
+  disabled={!submission.post_content}
+  onClick={() => {
+    const url =
+      "https://x.com/intent/tweet?text=" +
+      encodeURIComponent(submission.post_content || "");
+    window.location.assign(url);
+  }}
+>
+  Publish manually on X
+</button>
                   <button
                     type="button"
                     style={{

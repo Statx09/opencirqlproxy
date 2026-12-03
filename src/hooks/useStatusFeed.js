@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supabaseClient";
 
@@ -31,6 +32,7 @@ export default function useStatusFeed() {
         user_id,
         alias,
         name,
+        headline,
         avatar_url,
         banner_url,
         expression_badges,
@@ -43,14 +45,58 @@ export default function useStatusFeed() {
       return;
     }
 
+    // Only look up dedicated requests linked to chat_request posts.
+    const requestStatusIds = statusData
+      .filter((status) => status.post_type === "chat_request")
+      .map((status) => status.id);
+
+    let requestData = [];
+
+    if (requestStatusIds.length > 0) {
+      const {
+        data,
+        error: requestError,
+      } = await supabase
+        .from("conversation_requests")
+        .select(`
+          id,
+          live_status_id,
+          requester_id,
+          accepted_by,
+          topic,
+          description,
+          acceptance_mode,
+          status,
+          offer_message_rate,
+          offer_voice_rate,
+          offer_video_rate,
+          budget_total,
+          budget_spent,
+          currency,
+          expires_at
+        `)
+        .in("live_status_id", requestStatusIds);
+
+      if (requestError) {
+        console.error("CONVERSATION REQUEST LOAD ERROR:", requestError);
+      } else {
+        requestData = data || [];
+      }
+    }
+
     const merged = statusData.map((status) => {
       const profile = profileData.find(
         (p) => p.user_id === status.user_id
       );
 
+      const conversationRequest = requestData.find(
+        (request) => request.live_status_id === status.id
+      );
+
       return {
         ...status,
         profile,
+        conversation_request: conversationRequest || null,
       };
     });
 
@@ -85,3 +131,4 @@ export default function useStatusFeed() {
     reload: load,
   };
 }
+

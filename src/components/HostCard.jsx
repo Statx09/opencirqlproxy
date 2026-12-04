@@ -4,7 +4,7 @@ import { normalizeArray } from "../utils/profileHelpers";
 import ExpressionBadges from "./expressions/ExpressionBadges";
 import ImageModal from "./ImageModal";
 
-function HostCard({ host, onAction, onNext, onPrev, onClose, variant = "swipe" }) {
+function HostCard({ host, onAction, onNext, onPrev, onClose, onCardClick, variant = "swipe" }) {
   if (!host) return null;
 
   const {
@@ -68,7 +68,10 @@ console.log("HOSTCARD expressions", host.expressions);
 console.log("HOSTCARD normalized", expressions);
 
   return (
-    <div style={container}>
+    <div
+  style={variant === "feed" ? feedContainer : variant === "expanded" ? { ...container, width: "100%", height: "100%" } : container}
+  onClick={variant === "feed" ? onCardClick : undefined}
+>
 
       {/* BANNER */}
       {banner ? (
@@ -126,15 +129,27 @@ console.log("HOSTCARD normalized", expressions);
           <X size={21} />
         </button>
       )}
-      {/* ACTION RAIL */}
-      <div style={rail}>
-        <button style={railBtn} onClick={() => { showActionFeedback("wave"); handle("wave"); }} title="Wave" aria-label="Wave"><Hand size={19} strokeWidth={1.8} /></button>
-        <button style={railBtn} onClick={() => { showActionFeedback("like"); handle("like"); }} title="Like" aria-label="Like"><Heart size={19} strokeWidth={1.8} /></button>
-        <button style={railBtn} onClick={() => { showActionFeedback("support"); handle("support"); }} title="Support" aria-label="Support"><CircleDollarSign size={19} strokeWidth={1.8} /></button>
-      </div>
+      {variant !== "feed" && (
+  <>
+    {/* ACTION RAIL */}
+    <div style={rail}>
+      <button style={railBtn} onClick={() => { showActionFeedback("wave"); handle("wave"); }} title="Wave" aria-label="Wave"><Hand size={19} strokeWidth={1.8} /></button>
+      <button style={railBtn} onClick={() => { showActionFeedback("like"); handle("like"); }} title="Like" aria-label="Like"><Heart size={19} strokeWidth={1.8} /></button>
+      <button style={railBtn} onClick={() => { showActionFeedback("support"); handle("support"); }} title="Support" aria-label="Support"><CircleDollarSign size={19} strokeWidth={1.8} /></button>
+    </div>
+  </>
+)}
 
       {/* CONTENT */}
-      <div style={variant === "expanded" ? { ...content, bottom: 100 } : content}>
+      <div
+  style={
+    variant === "feed"
+      ? { ...content, bottom: 12, padding: 16 }
+      : variant === "expanded"
+      ? { ...content, bottom: 100 }
+      : content
+  }
+>
 
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12, width: "100%", boxSizing: "border-box" }}>
           <img
@@ -158,7 +173,7 @@ console.log("HOSTCARD normalized", expressions);
             }}
           />
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 0, marginLeft: "auto", paddingRight: 55, position: "relative", top: variant === "expanded" ? 0 : 108 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 0, marginLeft: "auto", paddingRight: variant === "feed" ? 0 : 55, position: "relative", top: variant === "expanded" || variant === "feed" ? 0 : 108 }}>
             {messageRate > 0 && <span style={rateItem}><MessageCircle size={16} strokeWidth={2.2} />${messageRate.toFixed(2)}</span>}
             {pictureRate > 0 && <span style={rateItem}><Image size={16} strokeWidth={2.2} />${pictureRate.toFixed(2)}</span>}
             {voiceNoteRate > 0 && <span style={rateItem}><Mic size={16} strokeWidth={2.2} />${voiceNoteRate.toFixed(2)}</span>}
@@ -370,13 +385,26 @@ const container = {
   background: "#000",
 };
 
+const feedContainer = {
+  position: "relative",
+  width: "100%",
+  height: 700,
+  minHeight: 700,
+  overflow: "hidden",
+  background: "#000",
+  color: "#fff",
+  border: "1px solid rgba(255,255,255,0.2)",
+  borderRadius: 16,
+  boxSizing: "border-box",
+};
+
 const bannerStyle = {
   position: "absolute",
   inset: 0,
   width: "100%",
   height: "100%",
   objectFit: "cover",
-  zIndex: 0,        
+  zIndex: 0,
 };
 
 const fallbackBanner = {

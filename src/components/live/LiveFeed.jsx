@@ -8,6 +8,7 @@ import {
 import { supabase } from "../../lib/supabaseClient";
 import { useTheme } from "../../context/ThemeContext";
 import { normalizeHost } from "../../utils/normalizeHost";
+import HostCard from "../HostCard";
 
 function formatTime(date) {
   if (!date) return "";
@@ -41,6 +42,7 @@ export default function LiveFeed({
   const [openComments, setOpenComments] = useState({});
   const [commentText, setCommentText] = useState({});
   const [postingComment, setPostingComment] = useState({});
+  const [expandedProfile, setExpandedProfile] = useState(null);
 
   /*
    * Load comment counts whenever the status list changes.
@@ -139,7 +141,7 @@ export default function LiveFeed({
     console.log("LIVEFEED PROFILE CLICK", status?.id, status?.user_id);
     event.stopPropagation();
 
-    const profile = status?.profile;
+    const profile = status?.profile || status?.profiles;
 
     if (profile) {
       const host = normalizeHost(profile);
@@ -149,6 +151,12 @@ export default function LiveFeed({
         profile_id: profile.id,
       });
     }
+  };
+
+  const openExpandedProfile = (event, status) => {
+    event.stopPropagation();
+    const profile = status?.profile || status?.profiles;
+    if (profile) setExpandedProfile({ profile, status });
   };
 
   const toggleLike = async (event, status) => {
@@ -550,21 +558,24 @@ const isCommentsOpen =
               </div>
 
                             {status.post_type && status.post_type !== "moment" && (
-                <div style={{ marginTop: 10, marginBottom: 10 }}>
-                  {status.post_type === "profile_share" ? (
-                    <button type="button" disabled={!status.profile} onClick={(event) => openProfile(event, status)} style={{ display: "block", width: "100%", textAlign: "left", padding: 12, borderRadius: 14, border: `1px solid ${theme.border}`, background: theme.mode === "dark" ? "rgba(255,255,255,.04)" : "#f8fafc", color: theme.text, cursor: status.profile ? "pointer" : "default" }}>
-                      {status.profile?.banner_url && <img src={status.profile.banner_url} alt="" loading="lazy" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 10 }} />}
-                      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-                        <img src={status.profile?.avatar_url || avatar} alt="" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover" }} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 15, fontWeight: 700 }}>{status.profile?.name || status.profile?.alias || name}</div>
-                          {status.profile?.alias && <div style={{ fontSize: 12, opacity: .7 }}>@{status.profile.alias}</div>}
-                          {status.profile?.headline && <div style={{ fontSize: 13, marginTop: 4 }}>{status.profile.headline}</div>}
-                        </div>
-                      </div>
-                      <div style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: "#3b82f6" }}>VIEW FULL PROFILE →</div>
-                    </button>
-                  ) : status.conversation_request ? (
+  <div style={{ marginTop: 10, marginBottom: 10 }}>
+    {status.post_type === "profile_share" ? (
+  profile ? (
+    <div style={{ position: "relative", width: "100%", height: 350, minHeight: 350, overflow: "hidden", borderRadius: 16 }}>
+      <div style={{ position: "absolute", top: 0, left: 0, width: "200%", height: 700, transform: "scale(0.5)", transformOrigin: "top left" }}>
+        <HostCard
+          host={normalizeHost(profile)}
+          variant="feed"
+          onCardClick={(event) => openExpandedProfile(event, status)}
+        />
+      </div>
+    </div>
+  ) : (
+    <div style={{ padding: 14, color: theme.text }}>
+      Profile unavailable
+    </div>
+  )
+) : status.conversation_request ? (
                     <>
                       <div style={{
                         display: "inline-block",
@@ -914,7 +925,17 @@ const isCommentsOpen =
           </article>
         );
       })}
-    </div>
+          {expandedProfile && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 99999, background: "#000" }}>
+          <HostCard
+            host={normalizeHost(expandedProfile.profile)}
+            variant="expanded"
+            onClose={() => setExpandedProfile(null)}
+            onAction={onAction}
+          />
+        </div>
+      )}
+</div>
   );
 }
 

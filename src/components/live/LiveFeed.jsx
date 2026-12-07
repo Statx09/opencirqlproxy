@@ -33,6 +33,7 @@ export default function LiveFeed({
   user,
   onOpenProfile,
   onAction,
+  reloadStatuses,
 }) {
   const { theme } = useTheme();
   const [liked, setLiked] = useState({});
@@ -43,6 +44,8 @@ export default function LiveFeed({
   const [commentText, setCommentText] = useState({});
   const [postingComment, setPostingComment] = useState({});
   const [expandedProfile, setExpandedProfile] = useState(null);
+  const [requestWorking, setRequestWorking] = useState({});
+  const [interestsByRequest, setInterestsByRequest] = useState({});
 
   /*
    * Load comment counts whenever the status list changes.
@@ -284,6 +287,133 @@ export default function LiveFeed({
     alert("Your post has been submitted for Cirql review!");
   };
 
+  const handleConversationRequestAction = async (event, status) => {
+    event.stopPropagation();
+    const request = status?.conversation_request;
+
+    if (!user?.id || !request?.id || request.status !== "open") return;
+    if (request.requester_id === user.id) return;
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: true }));
+
+    const rpc = request.acceptance_mode === "instant"
+      ? "accept_conversation_request"
+      : "express_conversation_request_interest";
+
+    const args = request.acceptance_mode === "instant"
+      ? { p_request_id: request.id }
+      : { p_request_id: request.id, p_introduction: null };
+
+    const { error } = await supabase.rpc(rpc, args);
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: false }));
+
+    if (error) {
+      console.error("CONVERSATION REQUEST ERROR:", error);
+      alert(error.message || "Unable to submit your response.");
+      return;
+    }
+
+    alert(request.acceptance_mode === "instant"
+      ? "You accepted the conversation request."
+      : "Your interest has been sent to the requester.");
+
+    await reloadStatuses?.();
+  };
+
+  const loadRequestInterests = async (event, status) => {
+    event.stopPropagation();
+    const request = status?.conversation_request;
+
+    if (!request?.id || request.requester_id !== user?.id) return;
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: true }));
+
+    const { data, error } = await supabase
+      .from("conversation_request_interests")
+      .select("id,interested_user_id,introduction,status,created_at")
+      .eq("request_id", request.id)
+      .eq("status", "interested")
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("LOAD INTERESTS ERROR:", error);
+      alert("Unable to load interested people.");
+      setRequestWorking((prev) => ({ ...prev, [request.id]: false }));
+      return;
+    }
+
+    const ids = [...new Set((data || []).map(
+      (item) => item.interested_user_id
+    ))];
+
+    let profiles = [];
+
+    if (ids.length) {
+      const result = await supabase
+        .from("profiles")
+        .select("user_id,alias,name,avatar_url")
+        .in("user_id", ids);
+
+      if (result.error) {
+        console.error("LOAD INTEREST PROFILES ERROR:", result.error);
+      } else {
+        profiles = result.data || [];
+      }
+    }
+
+    const profileMap = Object.fromEntries(
+      profiles.map((profile) => [profile.user_id, profile])
+    );
+
+    setInterestsByRequest((prev) => ({
+      ...prev,
+      [request.id]: (data || []).map((item) => ({
+        ...item,
+        profile: profileMap[item.interested_user_id] || {},
+      })),
+    }));
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: false }));
+  };
+
+  const handleSelectRequestInterest = async (event, status, interest) => {
+    event.stopPropagation();
+    const request = status?.conversation_request;
+
+    if (
+      !request?.id ||
+      request.requester_id !== user?.id ||
+      !interest?.id
+    ) return;
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: true }));
+
+    const { error } = await supabase.rpc(
+      "select_conversation_request_interest",
+      {
+        p_request_id: request.id,
+        p_interest_id: interest.id,
+      }
+    );
+
+    setRequestWorking((prev) => ({ ...prev, [request.id]: false }));
+
+    if (error) {
+      console.error("SELECT INTEREST ERROR:", error);
+      alert(error.message || "Unable to select this person.");
+      return;
+    }
+
+    alert("You selected this person for the conversation.");
+
+    setInterestsByRequest((prev) => ({
+      ...prev,
+      [request.id]: undefined,
+    }));
+
+    await reloadStatuses?.();
+  };
   const loadComments = async (statusId) => {
     if (!statusId) return;
 
@@ -425,38 +555,62 @@ export default function LiveFeed({
   const handleShare = async (event, status) => {
     event.stopPropagation();
 
-    if (!status?.id) return;
+    console.log("CIRQL SHARE CHECK:", {
+  statusId: status?.id,
+  userId: user?.id,
+});
 
+if (!status?.id || !user?.id) {
+  alert(`Share unavailable: ${!status?.id ? "Post ID missing" : "User ID missing"}`);
+  return;
+}
     const shareText = "Check out this post on Cirql:";
-    const shareUrl = new URL(
-      window.location.origin + window.location.pathname
-    );
-
-    shareUrl.searchParams.set("pulse", status.id);
-
-    const postUrl = shareUrl.toString();
-    const xShareUrl = new URL("https://x.com/intent/post");
-    xShareUrl.searchParams.set("text", shareText);
-    xShareUrl.searchParams.set("url", postUrl);
 
     try {
+      const { data: existing, error: lookupError } = await supabase
+        .from("share_links")
+        .select("code")
+        .eq("status_id", status.id)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+
+      let code = existing?.code;
+
+      if (!code) {
+        const generatedCode = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+
+        const { data: created, error: createError } = await supabase
+          .from("share_links")
+          .insert({
+            code: generatedCode,
+            status_id: status.id,
+            created_by: user.id,
+          })
+          .select("code")
+          .single();
+
+        if (createError) throw createError;
+        code = created.code;
+      }
+
+      const postUrl = `${window.location.origin}/go/${code}`;
+      const xShareUrl = new URL("https://x.com/intent/post");
+      xShareUrl.searchParams.set("text", shareText);
+      xShareUrl.searchParams.set("url", postUrl);
+
       if (navigator.share) {
         await navigator.share({
-          title: "Cirql Feed",
+          title: "Cirql",
           text: shareText,
           url: postUrl,
         });
       } else {
-        window.open(
-          xShareUrl.toString(),
-          "_blank",
-          "noopener,noreferrer"
-        );
+        window.open(xShareUrl.toString(), "_blank", "noopener,noreferrer");
       }
     } catch (error) {
-      if (error.name !== "AbortError") {
-        console.error("FEED SHARE ERROR:", error);
-      }
+      console.error("FEED SHARE ERROR:", error);
+      alert("Unable to create share link. Please try again.");
     }
   };
 
@@ -547,7 +701,7 @@ const isCommentsOpen =
                 )}
 
                 <span style={separator}>
-                  ·
+                  Â·
                 </span>
 
                 <span style={time}>
@@ -656,7 +810,48 @@ const isCommentsOpen =
                             : "The requester will review interested people and choose one."}
                         </div>
                       </div>
-                    </>
+                      {status.conversation_request.status === "open" &&
+                        status.conversation_request.expires_at > new Date().toISOString() &&
+                        status.conversation_request.requester_id !== user?.id && (
+                          <button
+                            type="button"
+                            disabled={!!requestWorking[status.conversation_request.id]}
+                            onClick={(event) => handleConversationRequestAction(event, status)}
+                            style={{ padding: '10px 18px', border: '1px solid #3b82f6', borderRadius: 999, background: '#2563eb', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            {requestWorking[status.conversation_request.id]
+                              ? "Please wait..."
+                              : status.conversation_request.acceptance_mode === "instant"
+                                ? "Accept Request"
+                                : "I'm Interested"}
+                          </button>
+                        )}
+
+                      {status.conversation_request.status === "open" &&
+                        status.conversation_request.acceptance_mode === "review" &&
+                        status.conversation_request.requester_id === user?.id && (
+                          <div style={{ marginTop: 12 }}>
+                            <button
+                              type="button"
+                              onClick={(event) => loadRequestInterests(event, status)}
+                              style={{ padding: '10px 18px', border: '1px solid #3b82f6', borderRadius: 999, background: '#2563eb', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              View Interested People
+                            </button>
+                            {(interestsByRequest[status.conversation_request.id] || []).map((interest) => (
+                              <div key={interest.id} style={{ marginTop: 8 }}>
+                                {interest.profile?.alias || interest.profile?.name || "Cirql member"}
+                                <button
+                                  type="button"
+                                  onClick={(event) => handleSelectRequestInterest(event, status, interest)}
+                                  style={{ padding: '8px 16px', border: '1px solid #3b82f6', borderRadius: 999, background: '#2563eb', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                  Select
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}                    </>
                   ) : (
                     <>
                       <span style={{
@@ -688,7 +883,7 @@ const isCommentsOpen =
               )}
               {/* CONTENT */}
 
-              {status.post_type !== "profile_share" && (
+              {status.post_type !== "profile_share" && !status.conversation_request && (
                 <div style={{ ...content, color: theme.text }}>{status.content}</div>
               )}
               {status.image_url && (

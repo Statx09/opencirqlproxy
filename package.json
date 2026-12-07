@@ -12,6 +12,7 @@
     "@daily-co/daily-js": "^0.91.0",
     "@supabase/supabase-js": "^2.10.0",
     "emoji-picker-react": "^4.19.1",
+    "html-to-image": "^1.11.13",
     "i18n-iso-countries": "^7.14.0",
     "lucide-react": "^1.18.0",
     "react": "^18.2.0",

@@ -144,7 +144,7 @@ console.log("HOSTCARD normalized", expressions);
       <div
   style={
     variant === "feed"
-      ? { ...content, bottom: 12, padding: 16 }
+      ? { ...content, bottom: 350, padding: 18 }
       : variant === "expanded"
       ? { ...content, bottom: 100 }
       : content
@@ -155,7 +155,7 @@ console.log("HOSTCARD normalized", expressions);
           <img
             src={avatarSrc}
             alt={`${displayName} avatar`}
-            style={{ ...avatarStyle, cursor: avatarSrc ? "zoom-in" : "default" }}
+            style={{ ...avatarStyle, width: variant === "feed" ? 190 : avatarStyle.width, height: variant === "feed" ? 190 : avatarStyle.height, cursor: avatarSrc ? "zoom-in" : "default" }}
             role={avatarSrc ? "button" : undefined}
             tabIndex={avatarSrc ? 0 : undefined}
             onClick={(e) => {
@@ -182,10 +182,10 @@ console.log("HOSTCARD normalized", expressions);
           </div>
         </div>
 
-        <div style={nameStyle}>{displayName}{host.is_verified && <span title="Selfie verified" aria-label="Selfie verified" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: 12, color: "#38BDF8", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", verticalAlign: "middle" }}><BadgeCheck size={22} color="#38BDF8" style={{ flexShrink: 0 }} /><span>Verified</span></span>}</div>
+        <div style={{ ...nameStyle, fontSize: variant === "feed" ? 30 : nameStyle.fontSize }}>{displayName}{host.is_verified && <span title="Selfie verified" aria-label="Selfie verified" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: 12, color: "#38BDF8", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", verticalAlign: "middle" }}><BadgeCheck size={22} color="#38BDF8" style={{ flexShrink: 0 }} /><span>Verified</span></span>}</div>
 
 {host.headline && (
-  <div style={headlineStyle}>
+  <div style={{ ...headlineStyle, fontSize: variant === "feed" ? 20 : headlineStyle.fontSize }}>
     {host.headline}
   </div>
 )}
@@ -196,7 +196,7 @@ console.log("HOSTCARD normalized", expressions);
   <ExpressionBadges
     badges={expressions}
     max={5}
-    size={56}
+    size={variant === "feed" ? 80 : 56}
   />
 
   {flags.map((flag) => (
@@ -216,7 +216,7 @@ console.log("HOSTCARD normalized", expressions);
         {intents.length > 0 && (
           <div style={intentTags}>
             {intents.map((intent, i) => (
-              <span key={`${intent}-${i}`} style={intentTag}>
+              <span key={`${intent}-${i}`} style={{ ...intentTag, fontSize: variant === "feed" ? 15 : intentTag.fontSize, padding: variant === "feed" ? "9px 13px" : intentTag.padding }}>
                 {intent}
               </span>
             ))}
@@ -226,7 +226,7 @@ console.log("HOSTCARD normalized", expressions);
         {/* TOPICS */}
         <div style={tags}>
           {normalizedTopics.map((t, i) => (
-            <span key={i} style={topicTag}>{t}</span>
+            <span key={i} style={{ ...topicTag, fontSize: variant === "feed" ? 14 : topicTag.fontSize, padding: variant === "feed" ? "8px 12px" : topicTag.padding }}>{t}</span>
           ))}
         </div>
 
@@ -388,8 +388,8 @@ const container = {
 const feedContainer = {
   position: "relative",
   width: "100%",
-  height: 700,
-  minHeight: 700,
+  height: 900,
+  minHeight: 900,
   overflow: "hidden",
   background: "#000",
   color: "#fff",

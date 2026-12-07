@@ -23,12 +23,12 @@ export default function LiveComposer({ onPost, onCreateRequest }) {
   const textareaRef = useRef(null);
 
   const submit = async () => {
-    if ((!text.trim() && !imageFile) || isSubmitting) return;
+    if ((postType !== "profile_share" && !text.trim() && !imageFile) || isSubmitting) return;
     setIsSubmitting(true);
 
     try {
       const result = await onPost?.({
-        content: text.trim(),
+        content: text.trim() || (postType === "profile_share" ? "Check out this profile" : ""),
         expression: null,
         post_type: postType,
         topic: topic.trim() || null,
@@ -73,16 +73,23 @@ export default function LiveComposer({ onPost, onCreateRequest }) {
           border: `1px solid ${theme.border}`,
         }}
       >
-        {postType !== "moment" && (
+        {postType === "profile_share" ? (
+          <select
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            style={{ margin: "0 12px 12px", padding: "10px", borderRadius: "8px", width: "calc(100% - 24px)" }}
+          >
+            <option value="">Choose a HostCard to share</option>
+            <option value="97503b63-0d21-47dd-a1b3-1265db546808">Anushka</option>
+            <option value="bb60e294-da5a-445c-ab61-85bf11b2acac">Esihle Bala</option>
+            <option value="03ebee39-0443-45e5-b7af-47b9c4ef3b30">Devon Davis</option>
+          </select>
+        ) : postType !== "moment" && (
           <input
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="What would you like to discuss?"
-            style={{
-              margin: "0 12px 12px",
-              padding: "10px",
-              borderRadius: "8px",
-            }}
+            style={{ margin: "0 12px 12px", padding: "10px", borderRadius: "8px" }}
           />
         )}
 
@@ -331,6 +338,22 @@ export default function LiveComposer({ onPost, onCreateRequest }) {
               gap: 6,
             }}
           >
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                if (postType === "profile_share") {
+                  setPostType("moment");
+                  setTopic("");
+                } else {
+                  setPostType("profile_share");
+                  setTopic("97503b63-0d21-47dd-a1b3-1265db546808");
+                }
+              }}
+              style={{ border: 0, background: "transparent", color: theme.text, fontSize: 12, fontWeight: 600, padding: "8px 4px", cursor: "pointer", whiteSpace: "nowrap" }}
+            >
+              {postType === "profile_share" ? "Cancel HostCard" : "+ Share HostCard"}
+            </button>
             {onCreateRequest && (
               <button
                 type="button"

@@ -101,6 +101,7 @@ export default function StatusFeedModal({
               user={user}
               onOpenProfile={onOpenProfile}
               onAction={onAction}
+              reloadStatuses={reloadStatuses}
             />
           )}
         </div>

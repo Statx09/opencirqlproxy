@@ -1,6 +1,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
+import { toPng } from "html-to-image";
 
 const ADMIN_ID = "36802a31-ed44-4b15-8b90-1790e950b893";
 
@@ -116,6 +117,36 @@ function statusColor(status) {
   }
 }
 
+async function downloadCirqlXCard(submission) {
+  const node = document.getElementById(
+    `cirql-x-card-${submission.submission_id}`
+  );
+
+  if (!node) {
+    alert("The Cirql card could not be found.");
+    return;
+  }
+
+  try {
+    const dataUrl = await toPng(node, {
+      pixelRatio: 2,
+      cacheBust: true,
+      backgroundColor: "#0b1220",
+    });
+
+    const link = document.createElement("a");
+    link.download = `cirql-${submission.post_type || "post"}-${submission.topic || "share"}.png`
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-");
+
+    link.href = dataUrl;
+    link.click();
+  } catch (error) {
+    console.error("CIRQL X CARD EXPORT ERROR:", error);
+    alert("Could not generate the Cirql card. Please try again.");
+  }
+}
+
 export default function CirqlXAdminReview({ user }) {
   const [filter, setFilter] = useState("pending");
   const [submissions, setSubmissions] = useState([]);
@@ -141,7 +172,15 @@ export default function CirqlXAdminReview({ user }) {
 
       if (rpcError) throw rpcError;
 
-      setSubmissions(data || []);
+      const submissionRows = data || [];
+      const requestStatusIds = submissionRows.filter((item) => item.post_type === "chat_request").map((item) => item.status_id);
+      let requestRows = [];
+      if (requestStatusIds.length > 0) {
+        const { data: requests, error: requestError } = await supabase.from("conversation_requests").select("live_status_id, topic, description, acceptance_mode, offer_message_rate, offer_voice_rate, offer_video_rate, budget_total, currency, expires_at").in("live_status_id", requestStatusIds);
+        if (requestError) throw requestError;
+        requestRows = requests || [];
+      }
+      setSubmissions(submissionRows.map((item) => ({ ...item, conversation_request: requestRows.find((request) => request.live_status_id === item.status_id) || null })));
     } catch (err) {
       setError(err.message || "Could not load CIRQL X submissions.");
     } finally {
@@ -422,6 +461,106 @@ export default function CirqlXAdminReview({ user }) {
 
           return (
             <article key={id} style={styles.card}>
+             {submission.post_type === "chat_request" && (
+  <div
+    id={`cirql-x-card-${submission.submission_id}`}
+    style={{
+      width: 540,
+      maxWidth: "100%",
+      boxSizing: "border-box",
+      padding: 30,
+      marginTop: 14,
+      borderRadius: 22,
+      background: "linear-gradient(145deg, #101b31, #080d18)",
+      border: "1px solid #263854",
+      color: "#ffffff",
+      fontFamily: "Arial, sans-serif",
+    }}
+  >
+    {(() => {
+      const request = submission.conversation_request;
+      const currency = request?.currency || "USD";
+      const money = (value) => `${currency} ${Number(value).toFixed(2)}`;
+      const expiry = request?.expires_at
+        ? new Date(request.expires_at).toLocaleDateString()
+        : null;
+
+      return (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+            {submission.creator_avatar && (
+              <img
+                src={submission.creator_avatar}
+                crossOrigin="anonymous"
+                alt=""
+                style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid #38bdf8" }}
+              />
+            )}
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 21, fontWeight: 700 }}>{creator}</div>
+              {submission.creator_alias && (
+                <div style={{ color: "#94a3b8", fontSize: 15 }}>@{submission.creator_alias}</div>
+              )}
+            </div>
+            <div style={{ color: "#38bdf8", fontWeight: 800, fontSize: 19, letterSpacing: 1 }}>CIRQL</div>
+          </div>
+
+          <div style={{ display: "inline-block", padding: "8px 14px", borderRadius: 30, background: "rgba(56,189,248,.14)", color: "#7dd3fc", fontSize: 14, fontWeight: 700 }}>
+            CONVERSATION REQUEST
+          </div>
+
+          <div style={{ marginTop: 20, fontSize: 34, fontWeight: 750, lineHeight: 1.15 }}>
+            {request?.topic || submission.topic}
+          </div>
+
+          <div style={{ marginTop: 12, fontSize: 20, lineHeight: 1.5, color: "#cbd5e1", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {request?.description || submission.post_content || ""}
+          </div>
+
+          <div style={{ marginTop: 24, padding: 18, borderRadius: 14, background: "rgba(255,255,255,.05)" }}>
+            <div style={{ fontSize: 14, color: "#7dd3fc", fontWeight: 700, marginBottom: 12 }}>OFFERED RATES</div>
+            {[
+              ["Messages", request?.offer_message_rate, ""],
+              ["Voice", request?.offer_voice_rate, "/min"],
+              ["Video", request?.offer_video_rate, "/min"],
+            ].map(([label, rate, suffix]) => (
+              <div key={label} style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 17 }}>
+                <span style={{ color: "#cbd5e1" }}>{label}</span>
+                <strong>{Number(rate) > 0 ? `${money(rate)}${suffix}` : "Not offered"}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 20, gap: 12 }}>
+            <div>
+              <div style={{ color: "#94a3b8", fontSize: 13 }}>TOTAL BUDGET</div>
+              <div style={{ fontSize: 27, fontWeight: 800, color: "#7dd3fc", marginTop: 4 }}>
+                {request?.budget_total != null ? money(request.budget_total) : "Not specified"}
+              </div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#94a3b8", fontSize: 13 }}>ACCEPTANCE</div>
+              <div style={{ fontWeight: 700, marginTop: 5 }}>
+                {request?.acceptance_mode === "instant" ? "First eligible response" : "Requester review"}
+              </div>
+            </div>
+          </div>
+
+          {expiry && (
+            <div style={{ marginTop: 20, paddingTop: 14, borderTop: "1px solid #263854", color: "#94a3b8", fontSize: 14 }}>
+              Expires: {expiry}
+            </div>
+          )}
+
+          <div style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid #263854", display: "flex", justifyContent: "space-between", color: "#94a3b8", fontSize: 14 }}>
+            <span>Find your next conversation</span>
+            <strong style={{ color: "#38bdf8" }}>CIRQL</strong>
+          </div>
+        </>
+      );
+    })()}
+  </div>
+)}
               <div style={styles.creator}>
                 {submission.creator_avatar ? (
                   <img
@@ -561,7 +700,22 @@ export default function CirqlXAdminReview({ user }) {
 
               {submission.submission_status === "approved" && (
                 <div style={{ marginTop: 14 }}>
-                 <button
+                 {(submission.post_type === "chat_request" ||
+  submission.post_type === "call_request") && (
+  <button
+    type="button"
+    style={{
+      ...styles.button,
+      width: "100%",
+      background: "#0369a1",
+      marginBottom: 10,
+    }}
+    onClick={() => downloadCirqlXCard(submission)}
+  >
+    Download Cirql Card (PNG)
+  </button>
+ )}
+<button
   type="button"
   style={{
     ...styles.button,
@@ -569,12 +723,50 @@ export default function CirqlXAdminReview({ user }) {
     background: "#15803d",
     marginBottom: 10,
   }}
-  disabled={!submission.post_content}
-  onClick={() => {
-    const url =
-      "https://x.com/intent/tweet?text=" +
-      encodeURIComponent(submission.post_content || "");
-    window.location.assign(url);
+  disabled={!submission.post_content || !submission.status_id}
+  onClick={async () => {
+    const xWindow = window.open("about:blank", "_blank");
+
+    try {
+      const { data: existing, error: lookupError } = await supabase
+        .from("share_links")
+        .select("code")
+        .eq("status_id", submission.status_id)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+
+      let code = existing?.code;
+
+      if (!code) {
+        const { data: created, error: createError } = await supabase
+          .from("share_links")
+          .insert({
+            code: crypto.randomUUID().replace(/-/g, "").slice(0, 10),
+            status_id: submission.status_id,
+            created_by: user.id,
+          })
+          .select("code")
+          .single();
+
+        if (createError) throw createError;
+        code = created.code;
+      }
+
+      const postUrl = `${window.location.origin}/go/${code}`;
+      const xUrl = new URL("https://x.com/intent/tweet");
+      xUrl.searchParams.set("text", `${submission.post_content}\n\n${postUrl}`);
+
+      if (xWindow) {
+        xWindow.location.href = xUrl.toString();
+      } else {
+        window.location.assign(xUrl.toString());
+      }
+    } catch (error) {
+      xWindow?.close();
+      console.error("CIRQL X SHORT LINK ERROR:", error);
+      alert("Could not prepare the short link. Please try again.");
+    }
   }}
 >
   Publish manually on X

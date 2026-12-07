@@ -85,10 +85,9 @@ export default function useStatusFeed() {
     }
 
     const merged = statusData.map((status) => {
-      const profile = profileData.find(
-        (p) => p.user_id === status.user_id
-      );
-
+      const profile = status.post_type === "profile_share"
+        ? profileData.find((p) => p.id === status.topic)
+        : profileData.find((p) => p.user_id === status.user_id);
       const conversationRequest = requestData.find(
         (request) => request.live_status_id === status.id
       );

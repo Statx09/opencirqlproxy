@@ -19,6 +19,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
   const [showTopUp, setShowTopUp] = useState(false);
   const [starting, setStarting] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [videoExpanded, setVideoExpanded] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
   // Billing information
@@ -267,8 +268,6 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
       setAmountCharged(0);
       setElapsedSeconds(0);
 
-      // The database starts the session before Anam connects.
-      callStartedAtRef.current = Date.now();
 
       const client = createClient(data.sessionToken);
       clientRef.current = client;
@@ -279,13 +278,39 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
         }
       });
 
-      client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
-        if (!mountedRef.current) return;
+            let activationStarted = false;
 
-        setConnected(true);
-        setStarting(false);
-        setStatus("Connected to Nova");
-        startHeartbeat();
+      client.addListener(AnamEvent.CONNECTION_ESTABLISHED, async () => {
+        if (!mountedRef.current || activationStarted) return;
+        activationStarted = true;
+
+        const activationSessionId = sessionIdRef.current;
+
+        try {
+          const result = await requestNova("activate", activationSessionId);
+
+          if (
+            !mountedRef.current ||
+            sessionIdRef.current !== activationSessionId ||
+            stoppingRef.current
+          ) return;
+
+          callStartedAtRef.current = Date.now();
+          setTrialExpiresAt(result.trial_expires_at || null);
+          setConnected(true);
+          setStarting(false);
+          setStatus("Connected to Nova");
+          startHeartbeat();
+        } catch (err) {
+          console.error("Nova activation failed:", err);
+
+          if (mountedRef.current) {
+            await finishSession(
+              "Unable to activate Nova's billing session. Please try again.",
+              true
+            );
+          }
+        }
       });
 
       client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => {
@@ -554,6 +579,19 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
           .nova-note {
             display: none !important;
           }
+                }
+
+        .nova-video-expanded {
+          position: fixed !important;
+          inset: 0 !important;
+          z-index: 100 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          height: 100dvh !important;
+          max-width: none !important;
+          aspect-ratio: unset !important;
+          border-radius: 0 !important;
+          background: #000 !important;
         }
       `}</style>
 
@@ -669,20 +707,45 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
         )}
       </section>
 
-      <div className="nova-video-panel" style={styles.videoPanel}>
-        <video
-          id="nova-anam-video"
-          autoPlay
-          playsInline
-          style={styles.video}
-        />
+      <div
+  className={`nova-video-panel${videoExpanded ? " nova-video-expanded" : ""}`}
+  style={styles.videoPanel}
+>
+  <video
+    id="nova-anam-video"
+    autoPlay
+    playsInline
+    style={styles.video}
+  />
 
-        {!connected && (
-          <div style={styles.videoOverlay}>
-            <span>Nova's video will appear here</span>
-          </div>
-        )}
-      </div>
+  {connected && (
+    <button
+      type="button"
+      onClick={() => setVideoExpanded((current) => !current)}
+      style={{
+        position: "absolute",
+        top: 14,
+        right: 14,
+        zIndex: 20,
+        padding: "10px 15px",
+        borderRadius: 10,
+        border: "1px solid rgba(255,255,255,0.3)",
+        background: "rgba(10,15,25,0.85)",
+        color: "#fff",
+        fontWeight: 700,
+        cursor: "pointer",
+      }}
+    >
+      {videoExpanded ? "Minimise" : "Expand"}
+    </button>
+  )}
+
+  {!connected && (
+    <div style={styles.videoOverlay}>
+      <span>Nova's video will appear here</span>
+    </div>
+  )}
+</div>
 
       {error && (
         <p className="nova-error" style={styles.error}>

@@ -4,6 +4,7 @@ import HostCard from "./components/HostCard";
 import { useUser } from "./hooks/useUser";
 import { supabase } from "./lib/supabaseClient";
 import { normalizeHost } from "./utils/normalizeHost";
+import NovaTestScreen from "./components/NovaTestScreen";
 
 export default function AppShell() {
   const { user, login, logout } = useUser();
@@ -60,6 +61,10 @@ export default function AppShell() {
   if (user === undefined) {
     return <div>Loading...</div>;
   }
+
+if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
+  return <NovaTestScreen user={user} />;
+}
 
   if (profileId) {
     return (

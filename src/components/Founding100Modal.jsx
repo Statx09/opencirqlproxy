@@ -279,7 +279,7 @@ function Notice({ children, tone = "error" }) {
   );
 }
 
-export default function Founding100Modal({ user, onClose }) {
+export default function Founding100Modal({ user, onClose, onOpenProfile, onOpenFeed }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -345,7 +345,7 @@ export default function Founding100Modal({ user, onClose }) {
     } catch (err) {
       console.error("FOUNDING 100 LOAD ERROR:", err);
       setError(
-        "We couldn't load your membership details. Please try again."
+        "Couldn't load Founding100. Please try again."
       );
     } finally {
       setLoading(false);
@@ -360,46 +360,40 @@ export default function Founding100Modal({ user, onClose }) {
     () => [
       {
         number: "01",
-        title: "Complete your CIRQL profile",
-        description:
-          "Build your profile and introduce yourself to the community.",
+        title: "Complete your Cirql profile",
+        description: "Add your photo, headline and introduction.",
         complete: profileComplete,
         status: profileComplete ? "Complete" : "To do",
       },
       {
         number: "02",
-        title: "Publish in CIRQL Live Feed",
-        description:
-          "Share an original post with the CIRQL community.",
+        title: "Introduce yourself on Cirql",
+        description: "Publish an introduction or meaningful comment on Live Feed.",
         complete: false,
-        status: "To be confirmed",
+        status: "Reviewed after application",
       },
       {
         number: "03",
-        title: "Share your app feedback",
-        description:
-          "Publish feedback about your experience with CIRQL.",
+        title: "Share Cirql on X",
+        description: "Publish a public post and tag @Cirlq_.",
         complete: false,
-        status: "To be confirmed",
+        status: "Reviewed after application",
       },
       {
         number: "04",
-        title: "Post on your personal Live Feed",
-        description:
-          "Publish an original post on your own profile feed.",
+        title: "Activate your membership",
+        description: "Pay $49 once approved to unlock Founding100 membership.",
         complete: false,
-        status: "To be confirmed",
+        status: "After approval",
       },
     ],
     [profileComplete]
   );
-
   const completedCount = requirements.filter(
     (item) => item.complete
   ).length;
 
-  const allRequirementsComplete =
-    completedCount === requirements.length;
+  const allRequirementsComplete = profileComplete;
 
   const validateXDetails = () => {
     const cleanUsername = username.trim().replace(/^@+/, "");
@@ -504,7 +498,7 @@ export default function Founding100Modal({ user, onClose }) {
 
     if (!allRequirementsComplete) {
       setError(
-        "Complete all four CIRQL requirements before applying."
+        "Complete your Cirql profile before applying."
       );
       return;
     }
@@ -648,707 +642,400 @@ export default function Founding100Modal({ user, onClose }) {
 
   if (loading) {
     return (
-      <ModalShell
-        title="Founding 100"
-        onClose={onClose}
-      >
-        <div
-          style={{
-            color: "#A7ADBF",
-            padding: 24,
-            fontSize: 12,
-          }}
-        >
-          Loading your membership details…
+      <ModalShell title="Founding100" onClose={onClose}>
+        <div style={{ color: "#A7ADBF", padding: 20, fontSize: 12 }}>
+          Loading...
         </div>
       </ModalShell>
     );
   }
 
   return (
-    <ModalShell
-      title="Founding 100"
-      onClose={onClose}
-    >
-      <div style={ui.page}>
-        <header style={ui.hero}>
-          <div style={ui.eyebrow}>
-            CIRQL · THE FIRST 100
+    <ModalShell title="Founding100" onClose={onClose}>
+      <div style={{ ...ui.page, gap: 12 }}>
+        {/* Progress tracker */}
+        <section style={{
+          ...ui.panel,
+          padding: 14,
+          display: "grid",
+          gap: 10,
+        }}>
+          <div style={{ fontSize: 13, fontWeight: 800 }}>
+            Your progress
           </div>
-
-          <h2 style={ui.heading}>
-            Help shape what comes next.
-          </h2>
-
-          <p
-            style={{
-              ...ui.muted,
-              maxWidth: 440,
-            }}
-          >
-            Join the people helping build CIRQL from the
-            beginning. Complete the requirements, apply for
-            review and activate your place if approved.
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              marginTop: 15,
-              flexWrap: "wrap",
-            }}
-          >
-            <Pill tone="violet">
-              Limited to 100 members
-            </Pill>
-
-            <Pill>Free to apply</Pill>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+            gap: 7,
+          }}>
+            {[
+              ["1", "Profile", profileComplete],
+              ["2", "Live Feed", false],
+              ["3", "Share on X", false],
+              ["4", "Activate", Boolean(approval)],
+            ].map(([number, label, complete]) => (
+              <div key={number} style={{
+                display: "grid",
+                justifyItems: "center",
+                gap: 6,
+                minWidth: 0,
+              }}>
+                <div style={{
+                  width: 27,
+                  height: 27,
+                  borderRadius: 20,
+                  display: "grid",
+                  placeItems: "center",
+                  background: complete
+                    ? "rgba(54,190,117,.16)"
+                    : "rgba(124,58,237,.18)",
+                  color: complete ? "#8DE0B0" : "#C9BCFF",
+                  fontSize: 11,
+                  fontWeight: 800,
+                }}>
+                  {complete ? "✓" : number}
+                </div>
+                <span style={{
+                  color: "#A7ADBF",
+                  fontSize: 10,
+                  textAlign: "center",
+                }}>
+                  {label}
+                </span>
+              </div>
+            ))}
           </div>
+        </section>
 
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              right: -28,
-              top: -42,
-              width: 150,
-              height: 150,
-              borderRadius: "50%",
-              border: "1px solid rgba(196,181,253,.12)",
-              boxShadow:
-                "0 0 0 20px rgba(196,181,253,.025), 0 0 0 42px rgba(196,181,253,.02)",
-              pointerEvents: "none",
-            }}
-          />
-        </header>
+        {/* Confirmed Founding100 benefits */}
+        <section style={{
+          ...ui.panel,
+          padding: 14,
+          display: "grid",
+          gap: 10,
+        }}>
+          <div style={{ fontSize: 13, fontWeight: 800 }}>
+            Founding100 benefits
+          </div>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: 9,
+          }}>
+            <div style={{
+              background: "rgba(255,255,255,.04)",
+              borderRadius: 10,
+              padding: 11,
+            }}>
+              <div style={{
+                color: "#C9BCFF",
+                fontSize: 12,
+                fontWeight: 800,
+                marginBottom: 5,
+              }}>
+                Lifetime access
+              </div>
+              <div style={{ color: "#A7ADBF", fontSize: 11 }}>
+                Lifetime free access to Cirql.
+              </div>
+            </div>
+            <div style={{
+              background: "rgba(255,255,255,.04)",
+              borderRadius: 10,
+              padding: 11,
+            }}>
+              <div style={{
+                color: "#C9BCFF",
+                fontSize: 12,
+                fontWeight: 800,
+                marginBottom: 5,
+              }}>
+                Founding100 number
+              </div>
+              <div style={{ color: "#A7ADBF", fontSize: 11 }}>
+                Your numbered place is confirmed after approval and activation.
+              </div>
+            </div>
+          </div>
+        </section>
 
         {approval ? (
-          <section
-            style={{
-              ...ui.panel,
-              textAlign: "center",
-              padding: "27px 18px",
-              background:
-                "linear-gradient(145deg,rgba(91,66,173,.22),rgba(255,255,255,.025))",
-            }}
-          >
-            <div
-              style={{
-                color: "#C9BCFF",
-                fontSize: 27,
-              }}
-            >
-              ✦
-            </div>
-
-            <div
-              style={{
-                ...ui.eyebrow,
-                marginTop: 8,
-              }}
-            >
-              OFFICIAL FOUNDING MEMBER
-            </div>
-
-            <h3
-              style={{
-                margin: "8px 0 3px",
-                fontSize: 19,
-              }}
-            >
-              Your place is secured.
+          <section style={{
+            ...ui.panel,
+            textAlign: "center",
+            padding: 24,
+          }}>
+            <div style={{ fontSize: 30, color: "#C9BCFF" }}>âœ¦</div>
+            <h3 style={{ fontSize: 19, margin: "10px 0" }}>
+              Founding Member
             </h3>
-
-            <div
-              style={{
-                color: "#C9BCFF",
-                fontSize: 48,
-                fontWeight: 850,
-                letterSpacing: "-.06em",
-                lineHeight: 1.15,
-              }}
-            >
+            <div style={{
+              fontSize: 46,
+              fontWeight: 850,
+              color: "#C9BCFF",
+            }}>
               #{approval.slot_number}
             </div>
-
-            <p
-              style={{
-                ...ui.muted,
-                marginTop: 8,
-              }}
-            >
-              Your $49 activation payment has been verified.
-              Welcome to the Founding 100.
-            </p>
-
-            <div
-              style={{
-                display: "inline-flex",
-                marginTop: 15,
-              }}
-            >
-              <Pill tone="violet">
-                ✦ Founding Member
-              </Pill>
-            </div>
+            <p style={ui.muted}>Membership activated.</p>
           </section>
         ) : (
           <>
             {!application && (
-              <section style={ui.panel}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={ui.eyebrow}>
-                      YOUR CHECKLIST
+              <>
+                <section style={{ ...ui.panel, padding: 15 }}>
+                  <div style={{
+                    fontSize: 14,
+                    fontWeight: 800,
+                    marginBottom: 8,
+                  }}>
+                    Application checklist
+                  </div>
+
+                  {[
+                    ["1", "Complete your Cirql profile", profileComplete,
+                      profileComplete ? "Done" : "Required"],
+                    ["2", "Post an introduction or meaningful comment", false,
+                      "Review"],
+                    ["3", "Share Cirql on X and tag @Cirlq_", false,
+                      "Link below"],
+                    ["4", "Pay $49 after approval", false,
+                      "Later"],
+                  ].map(([number, label, complete, status], index) => (
+                    <div key={number} style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 11,
+                      padding: "12px 0",
+                      borderBottom: index === 3
+                        ? "none"
+                        : "1px solid rgba(255,255,255,.07)",
+                    }}>
+                      <div style={{
+                        width: 27,
+                        height: 27,
+                        flexShrink: 0,
+                        borderRadius: 9,
+                        display: "grid",
+                        placeItems: "center",
+                        background: complete
+                          ? "rgba(54,190,117,.13)"
+                          : "rgba(255,255,255,.06)",
+                        color: complete ? "#8DE0B0" : "#B9A7FF",
+                        fontSize: 11,
+                        fontWeight: 800,
+                      }}>
+                        {complete ? "✓" : number}
+                      </div>
+                      <div style={{
+                        flex: 1,
+                        fontSize: 12,
+                        color: "#F0F1F7",
+                        fontWeight: 650,
+                      }}>
+                        {label}
+                      </div>
+                      <span style={{
+                        fontSize: 10,
+                        color: complete ? "#8DE0B0" : "#9299AD",
+                      }}>
+                        {status}
+                      </span>
+                    </div>
+                  ))}
+                                    <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                    gap: 8,
+                    marginTop: 10,
+                  }}>
+                    <button
+                      type="button"
+                      onClick={onOpenProfile}
+                      style={ui.secondary}
+                    >
+                      Open Identity Studio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenFeed}
+                      style={ui.secondary}
+                    >
+                      Open Live Feed
+                    </button>
+                  </div><button
+                    type="button"
+                    onClick={loadApplicationData}
+                    style={{ ...ui.secondary, marginTop: 8 }}
+                  >
+                    Refresh profile
+                  </button>
+                </section>
+
+                <form onSubmit={submitApplication} style={{
+                  display: "grid",
+                  gap: 12,
+                }}>
+                  <section style={{ ...ui.panel, padding: 15 }}>
+                    <div style={{
+                      fontSize: 14,
+                      fontWeight: 800,
+                      marginBottom: 13,
+                    }}>
+                      X account
                     </div>
 
-                    <h3 style={ui.sectionTitle}>
-                      Four steps to apply
-                    </h3>
-                  </div>
+                    <div style={{ display: "grid", gap: 11 }}>
+                      <div>
+                        <label htmlFor="founding-x-username" style={ui.label}>
+                          X username
+                        </label>
+                        <input
+                          id="founding-x-username"
+                          style={ui.input}
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="@username"
+                          maxLength={50}
+                          autoComplete="off"
+                        />
+                      </div>
 
-                  <div
-                    style={{
-                      color: "#C9BCFF",
-                      fontSize: 12,
-                      fontWeight: 800,
-                      whiteSpace: "nowrap",
-                    }}
+                      <div>
+                        <label htmlFor="founding-x-profile" style={ui.label}>
+                          X profile link
+                        </label>
+                        <input
+                          id="founding-x-profile"
+                          style={ui.input}
+                          value={profileUrl}
+                          onChange={(e) => setProfileUrl(e.target.value)}
+                          placeholder="https://x.com/username"
+                          maxLength={300}
+                          inputMode="url"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="founding-x-post" style={ui.label}>
+                          Your Cirql post link
+                        </label>
+                        <input
+                          id="founding-x-post"
+                          style={ui.input}
+                          value={xPostUrl}
+                          onChange={(e) => setXPostUrl(e.target.value)}
+                          placeholder="Link to your public X post"
+                          maxLength={500}
+                          inputMode="url"
+                        />
+                      </div>
+                    </div>
+
+                    <label style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      marginTop: 14,
+                      fontSize: 11,
+                      color: "#D4D8E4",
+                    }}>
+                      <input
+                        type="checkbox"
+                        checked={followsCirql}
+                        onChange={(e) => setFollowsCirql(e.target.checked)}
+                        style={{ accentColor: "#A78BFA" }}
+                      />
+                      I follow @Cirlq_ on X
+                    </label>
+                  </section>
+
+                  {!profileComplete && (
+                    <p style={ui.muted}>
+                      Complete your Cirql profile to apply.
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting || !profileComplete}
+                    style={ui.primary(submitting || !profileComplete)}
                   >
-                    {completedCount} of 4
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    height: 5,
-                    borderRadius: 99,
-                    overflow: "hidden",
-                    background: "rgba(255,255,255,.09)",
-                    marginTop: 13,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${(completedCount / 4) * 100}%`,
-                      height: "100%",
-                      borderRadius: 99,
-                      background:
-                        "linear-gradient(90deg,#8B75D7,#C9BCFF)",
-                      transition: "width 180ms ease",
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginTop: 6 }}>
-                  {requirements.map((item) => (
-                    <Requirement
-                      key={item.number}
-                      {...item}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={loadApplicationData}
-                  style={{
-                    ...ui.secondary,
-                    marginTop: 13,
-                  }}
-                >
-                  Refresh checklist
-                </button>
-              </section>
+                    {submitting ? "Submitting..." : "Submit application"}
+                  </button>
+                </form>
+              </>
             )}
 
-            <section style={ui.panel}>
-              <div style={ui.eyebrow}>WHY JOIN</div>
-
-              <h3 style={ui.sectionTitle}>
-                A place in CIRQL's early story.
-              </h3>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns:
-                    "repeat(auto-fit,minmax(215px,1fr))",
-                  gap: 16,
-                  marginTop: 16,
-                }}
-              >
-                <Benefit
-                  icon="✦"
-                  title="Lifetime Founding status"
-                  description="Keep your recognised Founding Member status and exclusive profile badge."
-                />
-
-                <Benefit
-                  icon="↗"
-                  title="Early access & influence"
-                  description="Get closer to new features and help shape the direction of CIRQL."
-                />
-
-                <Benefit
-                  icon="◎"
-                  title="Referral reward opportunities"
-                  description="Take part in eligible Founding Member referral rewards as the programme develops."
-                />
-
-                <Benefit
-                  icon="◈"
-                  title="Earning opportunities"
-                  description="Access eligible paid calls, conversations and content as earning features become available."
-                />
-              </div>
-
-              <p
-                style={{
-                  ...ui.muted,
-                  fontSize: 10,
-                  marginTop: 15,
-                }}
-              >
-                Rewards and earnings depend on eligible activity
-                and the applicable programme terms. They are not
-                guaranteed.
-              </p>
-            </section>
-
-            {application ? (
-              <section style={ui.panel}>
-                <div style={ui.eyebrow}>
-                  APPLICATION UPDATE
+            {application && (
+              <section style={{ ...ui.panel, padding: 16 }}>
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 800,
+                  marginBottom: 12,
+                }}>
+                  Application status
                 </div>
 
-                <h3 style={ui.sectionTitle}>
-                  Your application is in review.
-                </h3>
+                {[
+                  ["Application", statusLabel(application.application_status)],
+                  ["X review", statusLabel(application.x_verification_status)],
+                  ["Submitted", application.submitted_at
+                    ? new Date(application.submitted_at).toLocaleDateString()
+                    : "â€”"],
+                ].map(([label, value]) => (
+                  <div key={label} style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 0",
+                    borderBottom: "1px solid rgba(255,255,255,.07)",
+                    fontSize: 12,
+                  }}>
+                    <span style={{ color: "#A7ADBF" }}>{label}</span>
+                    <strong>{value}</strong>
+                  </div>
+                ))}
 
-                <div
-                  style={{
-                    display: "grid",
-                    gap: 0,
-                    marginTop: 13,
-                  }}
-                >
-                  {[
-                    [
-                      "Application",
-                      statusLabel(application.application_status),
-                    ],
-                    [
-                      "Social review",
-                      statusLabel(application.x_verification_status),
-                    ],
-                    [
-                      "Submitted",
-                      application.submitted_at
-                        ? new Date(
-                            application.submitted_at
-                          ).toLocaleDateString()
-                        : "—",
-                    ],
-                  ].map(([label, value]) => (
-                    <div
-                      key={label}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        padding: "10px 0",
-                        borderBottom:
-                          "1px solid rgba(255,255,255,.06)",
-                        fontSize: 12,
-                      }}
-                    >
-                      <span style={{ color: "#9DA4B7" }}>
-                        {label}
-                      </span>
-
-                      <strong style={{ color: "#EEF0F7" }}>
-                        {value}
-                      </strong>
+                {canActivate && (
+                  <div style={{ marginTop: 16 }}>
+                    <div style={{
+                      fontSize: 25,
+                      fontWeight: 850,
+                      marginBottom: 12,
+                    }}>
+                      $49 USD
                     </div>
-                  ))}
-                </div>
-
-                {canActivate ? (
-                  <div style={{ marginTop: 17 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "baseline",
-                        gap: 8,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 30,
-                          fontWeight: 850,
-                        }}
-                      >
-                        ${ACTIVATION_FEE_USD}
-                      </span>
-
-                      <span
-                        style={{
-                          color: "#9DA4B7",
-                          fontSize: 11,
-                        }}
-                      >
-                        USD · one-time activation
-                      </span>
-                    </div>
-
-                    <p
-                      style={{
-                        ...ui.muted,
-                        margin: "5px 0 13px",
-                      }}
-                    >
-                      You're approved. Complete activation to
-                      secure your Founding 100 membership.
-                    </p>
-
                     <button
                       type="button"
                       onClick={startActivationPayment}
                       disabled={paying}
                       style={ui.primary(paying)}
                     >
-                      {paying
-                        ? "Preparing secure payment…"
-                        : "Activate my membership · $49"}
+                      {paying ? "Preparing payment..." : "Activate membership"}
                     </button>
                   </div>
-                ) : (
-                  <p
-                    style={{
-                      ...ui.muted,
-                      marginTop: 15,
-                    }}
-                  >
-                    {application.application_status ===
-                    "rejected"
-                      ? "Your application was not approved. Please contact CIRQL if you need clarification."
-                      : "Your application is being reviewed. The one-time $49 USD activation payment is only available after approval and social review."}
+                )}
+
+                {application.application_status === "rejected" && (
+                  <p style={{ ...ui.muted, marginTop: 12 }}>
+                    Application not approved.
                   </p>
                 )}
 
                 <button
                   type="button"
                   onClick={loadApplicationData}
-                  style={{
-                    ...ui.secondary,
-                    marginTop: 12,
-                  }}
+                  style={{ ...ui.secondary, marginTop: 12 }}
                 >
-                  Refresh application status
+                  Refresh status
                 </button>
               </section>
-            ) : (
-              <form
-                onSubmit={submitApplication}
-                style={{
-                  display: "grid",
-                  gap: 14,
-                }}
-              >
-                <section style={ui.panel}>
-                  <div style={ui.eyebrow}>
-                    SOCIAL ACCOUNT
-                  </div>
-
-                  <h3 style={ui.sectionTitle}>
-                    Show your support for CIRQL.
-                  </h3>
-
-                  <p
-                    style={{
-                      ...ui.muted,
-                      marginTop: 5,
-                    }}
-                  >
-                    Follow{" "}
-                    <a
-                      href={CIRQL_X_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        color: "#C9BCFF",
-                        fontWeight: 800,
-                        textDecoration: "none",
-                      }}
-                    >
-                      @Cirlq_ on X ↗
-                    </a>{" "}
-                    and publish a public post about CIRQL,
-                    tagging our account.
-                  </p>
-
-                  <div
-                    style={{
-                      display: "grid",
-                      gap: 12,
-                      marginTop: 16,
-                    }}
-                  >
-                    <div>
-                      <label
-                        htmlFor="founding-x-username"
-                        style={ui.label}
-                      >
-                        X username
-                      </label>
-
-                      <input
-                        id="founding-x-username"
-                        style={ui.input}
-                        value={username}
-                        onChange={(e) =>
-                          setUsername(e.target.value)
-                        }
-                        placeholder="@username"
-                        maxLength={50}
-                        autoComplete="off"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="founding-x-profile"
-                        style={ui.label}
-                      >
-                        Your X profile URL
-                      </label>
-
-                      <input
-                        id="founding-x-profile"
-                        style={ui.input}
-                        value={profileUrl}
-                        onChange={(e) =>
-                          setProfileUrl(e.target.value)
-                        }
-                        placeholder="https://x.com/username"
-                        maxLength={300}
-                        inputMode="url"
-                        autoComplete="url"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="founding-x-post"
-                        style={ui.label}
-                      >
-                        Link to your public CIRQL post
-                      </label>
-
-                      <input
-                        id="founding-x-post"
-                        style={ui.input}
-                        value={xPostUrl}
-                        onChange={(e) =>
-                          setXPostUrl(e.target.value)
-                        }
-                        placeholder="Paste the direct link to your post"
-                        maxLength={500}
-                        inputMode="url"
-                        autoComplete="url"
-                      />
-                    </div>
-                  </div>
-
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 9,
-                      marginTop: 15,
-                      color: "#D4D8E4",
-                      fontSize: 11,
-                      lineHeight: 1.45,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={followsCirql}
-                      onChange={(e) =>
-                        setFollowsCirql(e.target.checked)
-                      }
-                      style={{
-                        accentColor: "#A78BFA",
-                        marginTop: 2,
-                      }}
-                    />
-
-                    <span>
-                      I confirm that I follow @Cirlq_ on X.
-                    </span>
-                  </label>
-
-                  <p
-                    style={{
-                      ...ui.muted,
-                      fontSize: 10,
-                      marginTop: 12,
-                    }}
-                  >
-                    A verification badge is not required. Your
-                    public account and post will be reviewed
-                    manually.
-                  </p>
-                </section>
-
-                <section
-                  style={{
-                    ...ui.panel,
-                    background:
-                      "linear-gradient(125deg,rgba(91,66,173,.15),rgba(255,255,255,.025))",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
-                  >
-                    <div>
-                      <div style={ui.eyebrow}>
-                        APPLICATION FEE
-                      </div>
-
-                      <div
-                        style={{
-                          fontSize: 14,
-                          fontWeight: 800,
-                          marginTop: 5,
-                        }}
-                      >
-                        No charge to apply
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        fontSize: 28,
-                        fontWeight: 850,
-                        letterSpacing: "-.05em",
-                      }}
-                    >
-                      $0
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      height: 1,
-                      background: "rgba(255,255,255,.08)",
-                      margin: "14px 0",
-                    }}
-                  />
-
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 12,
-                      alignItems: "center",
-                    }}
-                  >
-                    <span
-                      style={{
-                        color: "#A7ADBF",
-                        fontSize: 11,
-                      }}
-                    >
-                      One-time activation, if approved
-                    </span>
-
-                    <strong style={{ fontSize: 14 }}>
-                      $49 USD
-                    </strong>
-                  </div>
-
-                  <p
-                    style={{
-                      ...ui.muted,
-                      fontSize: 10,
-                      marginTop: 7,
-                    }}
-                  >
-                    Payment is requested only after your
-                    application and social details have been
-                    approved.
-                  </p>
-                </section>
-
-                {error && <Notice>{error}</Notice>}
-
-                {success && (
-                  <Notice tone="success">
-                    {success}
-                  </Notice>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={
-                    submitting || !allRequirementsComplete
-                  }
-                  style={ui.primary(
-                    submitting || !allRequirementsComplete
-                  )}
-                >
-                  {submitting
-                    ? "Submitting application…"
-                    : allRequirementsComplete
-                      ? "Submit Founding 100 application"
-                      : `Complete ${4 - completedCount} more ${
-                          4 - completedCount === 1
-                            ? "step"
-                            : "steps"
-                        } to apply`}
-                </button>
-
-                <p
-                  style={{
-                    ...ui.muted,
-                    textAlign: "center",
-                    fontSize: 10,
-                  }}
-                >
-                  Applying is free. No payment is taken at this
-                  stage.
-                </p>
-              </form>
             )}
           </>
         )}
 
-        {error && application && (
-          <Notice>{error}</Notice>
-        )}
-
-        {success && application && (
-          <Notice tone="success">
-            {success}
-          </Notice>
-        )}
+        {error && <Notice>{error}</Notice>}
+        {success && <Notice tone="success">{success}</Notice>}
       </div>
     </ModalShell>
   );

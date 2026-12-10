@@ -19,6 +19,7 @@ function HostCard({ host, onAction, onNext, onPrev, onClose, onCardClick, varian
   const avatarSrc = avatar || "";
 
   const payment = host?.payment_methods || {};
+const isNova = host?.id === "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";
   const messageRate = payment.messages?.enabled ? Number(payment.messages?.ratePerMessage ?? 0) : 0;
   const pictureRate = payment.pictures?.enabled ? Number(payment.pictures?.ratePerPicture ?? 0) : 0;
   const voiceNoteRate = payment.voiceNotes?.enabled ? Number(payment.voiceNotes?.ratePerNote ?? 0) : 0;
@@ -173,12 +174,20 @@ console.log("HOSTCARD normalized", expressions);
             }}
           />
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 0, marginLeft: "auto", paddingRight: variant === "feed" ? 0 : 55, position: "relative", top: variant === "expanded" || variant === "feed" ? 0 : 108 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 0, marginLeft: "auto", paddingRight: variant === "feed" ? 0 : 55, position: "relative", top: variant === "expanded" || variant === "feed" ? 0 : 108 }}>
             {messageRate > 0 && <span style={rateItem}><MessageCircle size={16} strokeWidth={2.2} />${messageRate.toFixed(2)}</span>}
             {pictureRate > 0 && <span style={rateItem}><Image size={16} strokeWidth={2.2} />${pictureRate.toFixed(2)}</span>}
             {voiceNoteRate > 0 && <span style={rateItem}><Mic size={16} strokeWidth={2.2} />${voiceNoteRate.toFixed(2)}</span>}
-            {voiceRate > 0 && <span style={rateItem}><Phone size={16} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min</span>}
-            {videoRate > 0 && <span style={rateItem}><Video size={16} strokeWidth={2.2} />${videoRate.toFixed(2)}/min</span>}
+            {isNova ? (
+              <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
+                <Video size={16} strokeWidth={2.2} />Free
+              </span>
+            ) : (
+              <>
+                {voiceRate > 0 && <span style={rateItem}><Phone size={16} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min</span>}
+                {videoRate > 0 && <span style={rateItem}><Video size={16} strokeWidth={2.2} />${videoRate.toFixed(2)}/min</span>}
+              </>
+            )}
           </div>
         </div>
 

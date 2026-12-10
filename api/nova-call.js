@@ -224,6 +224,36 @@ export default async function handler(req, res) {
       }
     }
 
+    // ACTIVATE: start the trial or paid clock after Nova connects.
+    if (action === "activate") {
+      if (
+        typeof sessionId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)
+      ) {
+        return res.status(400).json({ error: "Invalid session ID." });
+      }
+
+      const { data, error } = await adminClient.rpc(
+        "nova_activate_session",
+        {
+          p_session_id: sessionId,
+          p_caller_id: user.id,
+        }
+      );
+
+      if (error) {
+        console.error("Nova session activation failed:", error);
+        return res.status(400).json({
+          error: "Unable to activate Nova billing.",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        ...data,
+      });
+    }
+
     // HEARTBEAT: bill elapsed usage using the database clock.
     if (action === "heartbeat") {
       if (

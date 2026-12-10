@@ -593,6 +593,12 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
           border-radius: 0 !important;
           background: #000 !important;
         }
+
+         .nova-video-expanded video {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: cover !important;
+        }
       `}</style>
 
       <div className="nova-header" style={styles.header}>

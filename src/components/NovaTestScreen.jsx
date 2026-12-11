@@ -3,7 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { createClient, AnamEvent } from "@anam-ai/js-sdk";
 import { supabase } from "../lib/supabaseClient";
 
-export default function NovaTestScreen({ user, onClose, onTopUp }) {
+export default function NovaTestScreen({ user, host, onClose, onTopUp }) {
+  const hostProfileId = host?.profile_id || (
+  host?.ai_provider === "anam" ? host?.id : null
+);
+  const hostName = host?.name || "Nova";
   const clientRef = useRef(null);
   const sessionIdRef = useRef(null);
   const heartbeatRef = useRef(null);
@@ -50,7 +54,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
       },
-      body: JSON.stringify({ action, sessionId }),
+      body: JSON.stringify({ action, sessionId, hostProfileId }),
     });
 
     const data = await response.json();
@@ -466,7 +470,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
   if (!user) {
     return (
       <main style={styles.page}>
-        <h1>Nova AI Host</h1>
+        <h1>{hostName} AI Host</h1>
         <p>Please sign in to Cirql first.</p>
         <button
           style={styles.button}
@@ -603,7 +607,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
 
       <div className="nova-header" style={styles.header}>
         <div>
-          <h1 style={styles.title}>Nova</h1>
+          <h1 style={styles.title}>{hostName}</h1>
           <p style={styles.subtitle}>Your AI Conversation Host</p>
         </div>
         <span style={styles.status}>{status}</span>
@@ -612,7 +616,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
       {/* Customer billing information */}
       <section className="nova-billing" style={styles.billingPanel}>
         <div style={styles.billingTop}>
-          <strong style={styles.billingHeading}>Your Nova session</strong>
+          <strong style={styles.billingHeading}>Your {hostName} session</strong>
           <span style={styles.billingWallet}>
             Wallet:{" "}
             {walletBalance === null
@@ -748,7 +752,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
 
   {!connected && (
     <div style={styles.videoOverlay}>
-      <span>Nova's video will appear here</span>
+      <span>{hostName}'s video will appear here</span>
     </div>
   )}
 </div>
@@ -779,7 +783,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
             !!sessionIdRef.current
           }
         >
-          {starting ? "Connecting..." : "Start Nova"}
+          {starting ? "Connecting..." : `Start ${hostName}`}
         </button>
 
         <button
@@ -817,7 +821,7 @@ export default function NovaTestScreen({ user, onClose, onTopUp }) {
       )}
 
       <p className="nova-note" style={styles.note}>
-        Nova calls use your Cirql wallet. Paid calls are billed per second.
+        {hostName} calls use your Cirql wallet. Paid calls are billed per second.
         Your free test call is available once per account.
       </p>
 

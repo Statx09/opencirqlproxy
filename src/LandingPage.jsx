@@ -2119,11 +2119,9 @@ break;
     ))}
   </div>
   <div style={{ height: 1, background: "rgba(148,163,184,.16)", margin: "12px 0" }} />
-  <button type="button" style={networkInfoRow} onClick={openFounding100}>
-    <span><span style={{ display: "block", fontSize: 11, fontWeight: 750, color: theme.text }}>Founding 100</span><span style={{ display: "block", fontSize: 10, opacity: 0.62, marginTop: 3 }}>Apply to become an early community member</span></span><span style={networkArrow}>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Âº</span>
-  </button>
+ 
   <button type="button" style={networkInfoRow} onClick={openCiriChat}>
-    <span><span style={{ display: "block", fontSize: 11, fontWeight: 750, color: theme.text }}>Ask Ciri</span><span style={{ display: "block", fontSize: 10, opacity: 0.62, marginTop: 3 }}>Have a question? Start a conversation</span></span><span style={networkArrow}>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Âº</span>
+    <span><span style={{ display: "block", fontSize: 11, fontWeight: 750, color: theme.text }}>Ask Ciri</span><span style={{ display: "block", fontSize: 10, opacity: 0.62, marginTop: 3 }}>Have a question? Start a conversation</span></span><span style={networkArrow}>›</span>
   </button>
   <div style={{ marginTop: 12, padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(34,197,94,.28)", background: "rgba(34,197,94,.08)", color: "#4ade80", boxShadow: "0 0 18px rgba(34,197,94,.18)", fontSize: 10, lineHeight: 1.5, textAlign: "center" }}>Free to join and explore. No ads. Any paid interactions are clearly shown before you proceed.</div>
 </div>
@@ -3531,7 +3529,7 @@ break;
 
       {activeModal === "novaCall" && (
         <div style={{ position: "fixed", inset: 0, zIndex: 100020, background: "#080b12", overflowY: "auto" }}>
-          <NovaTestScreen user={user} onClose={closeModal} onTopUp={() => setActiveModal("wallet")} />
+          <NovaTestScreen user={user} host={selectedHost} onClose={closeModal} onTopUp={() => setActiveModal("wallet")} />
         </div>
       )}
 

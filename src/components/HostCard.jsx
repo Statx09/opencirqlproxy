@@ -3,20 +3,24 @@ import { MessageCircle, Phone, UserRound, Hand, Heart, CircleDollarSign, Image, 
 import { normalizeArray } from "../utils/profileHelpers";
 import ExpressionBadges from "./expressions/ExpressionBadges";
 import ImageModal from "./ImageModal";
+import { normalizeHost } from "../utils/normalizeHost";
 
 function HostCard({ host, onAction, onNext, onPrev, onClose, onCardClick, variant = "swipe" }) {
   if (!host) return null;
 
-  const {
-    name,
-    alias,
-    avatar,
-    banner,
-    topics,
-  } = host;
+  
+const normalizedHost = normalizeHost(host);
+
+const {
+  name,
+  alias,
+  avatar,
+  banner,
+  topics,
+} = normalizedHost;
 
   const displayName = name || alias || "Unnamed";
-  const avatarSrc = avatar || "";
+  const avatarSrc = host?.avatar_url || host?.avatar || avatar || "";
 
   const payment = host?.payment_methods || {};
 const isNova = host?.id === "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";

@@ -1,8 +1,6 @@
 
 import { createClient } from "@supabase/supabase-js";
 
-const NOVA_PROFILE_ID = "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";
-const ANAM_PERSONA_ID = "468ec823-fbfe-4804-bdcc-37c993a5e177";
 
 function getErrorResponse(message) {
   if (message.includes("Insufficient wallet balance")) {
@@ -88,7 +86,7 @@ export default async function handler(req, res) {
       }
     );
 
-    const { action, sessionId } = req.body || {};
+    const { action, sessionId, hostProfileId } = req.body || {};
 
     // STATUS: trial eligibility, billing rate and wallet balance.
     if (action === "status") {
@@ -149,10 +147,28 @@ export default async function handler(req, res) {
 
     // START: authorize a trial or paid session, then obtain Anam token.
     if (action === "start") {
+      if (!hostProfileId) {
+        return res.status(400).json({
+          error: "AI host profile was not provided.",
+        });
+      }
+
+      const { data: aiHost, error: aiHostError } = await adminClient
+        .from("profiles")
+        .select("id, name, ai_provider, anam_persona_id")
+        .eq("id", hostProfileId)
+        .maybeSingle();
+
+      if (aiHostError || !aiHost || aiHost.ai_provider !== "anam" || !aiHost.anam_persona_id) {
+        return res.status(400).json({
+          error: "AI host profile or Anam persona configuration is invalid.",
+        });
+      }
+      
       const { data: session, error: startError } =
         await adminClient.rpc("nova_start_session", {
           p_caller_id: user.id,
-          p_nova_profile_id: NOVA_PROFILE_ID,
+          p_nova_profile_id: aiHost.id,
         });
 
       if (startError || !session?.session_id) {
@@ -178,8 +194,8 @@ export default async function handler(req, res) {
             },
             body: JSON.stringify({
               personaConfig: {
-                personaId: ANAM_PERSONA_ID,
-              },
+              personaId: aiHost.anam_persona_id,
+                },
             }),
             signal: AbortSignal.timeout(15000),
           }

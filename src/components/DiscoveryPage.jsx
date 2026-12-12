@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import TopicSearchBar from "./TopicSearchBar";
 import { expressions } from "./expressions/expressions";
 import MiniHostCard from "./MiniHostCard";
@@ -28,6 +28,25 @@ export default function DiscoveryPage({
   const [dismissedIds, setDismissedIds] = useState([]);
   const [activeSwipe, setActiveSwipe] = useState(null);
   const [exitingId, setExitingId] = useState(null);
+  const [rotationTick, setRotationTick] = useState(0);
+  const [isRotating, setIsRotating] = useState(false);
+
+  const defaultGridView = mode === "grid" && !query.trim() && filter === "all";
+
+  useEffect(() => {
+    if (!defaultGridView || activeSwipe) return;
+    const intervalId = window.setInterval(() => {
+      setIsRotating(true);
+      setRotationTick((current) => current + 1);
+    }, 10000);
+    return () => window.clearInterval(intervalId);
+  }, [defaultGridView, activeSwipe]);
+
+  useEffect(() => {
+    if (!isRotating) return;
+    const timeoutId = window.setTimeout(() => setIsRotating(false), 450);
+    return () => window.clearTimeout(timeoutId);
+  }, [isRotating, rotationTick]);
 
   const handleSwipeStart = (e, id) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -250,6 +269,28 @@ export default function DiscoveryPage({
 
     return result;
     }, [hosts, query, filter]);
+  const displayedHosts = useMemo(() => {
+    if (!defaultGridView || rotationTick === 0) return filtered;
+
+    const ciri = filtered.find((host) =>
+      [host.alias, host.name, host.username, host.display_name].some(
+        (value) => String(value || "").trim().toLowerCase() === "ciri"
+      )
+    );
+
+    const others = filtered.filter((host) => host !== ciri);
+
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+
+    if (others.length > 1 && others.every((host, index) => host.id === filtered.filter((item) => item !== ciri)[index]?.id)) {
+      others.push(others.shift());
+    }
+
+    return ciri ? [ciri, ...others] : others;
+  }, [filtered, defaultGridView, rotationTick]);
 
   return (
     <div style={page(theme)}>
@@ -315,7 +356,7 @@ export default function DiscoveryPage({
       </div>
 
       <div style={grid}>
-    {filtered
+    {displayedHosts
       .filter((host) => {
         const defaultView = !query.trim() && filter === "all";
         const isCiri = [host.alias, host.name, host.username, host.display_name]
@@ -333,7 +374,7 @@ export default function DiscoveryPage({
             style={{
               ...swipeItem,
               transform: `translateX(${x}px) rotate(${x * 0.025}deg)`,
-              opacity: isExiting ? 0 : 1,
+              opacity: isExiting ? 0 : isRotating ? 0.72 : 1,
               transition:
                 isActive && !isExiting
                   ? "none"
@@ -424,6 +465,7 @@ const topButton = (theme) => ({
     "transform .18s ease, box-shadow .18s ease, background .18s ease",
   WebkitTapHighlightColor: "transparent",
 });
+
 
 
 

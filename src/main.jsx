@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import ErrorBoundary from "./ErrorBoundary";
 import { ThemeProvider } from "./context/ThemeContext";
+import { Analytics } from "@vercel/analytics/react";
 
 import "./global.css";
 
@@ -15,12 +16,12 @@ if ("serviceWorker" in navigator) {
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
-<React.StrictMode>
-  <ThemeProvider>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </ThemeProvider>
-</React.StrictMode>
+  <React.StrictMode>
+    <ThemeProvider>
+      <ErrorBoundary>
+  <App />
+  <Analytics />
+</ErrorBoundary>
+    </ThemeProvider>
+  </React.StrictMode>
 );
-

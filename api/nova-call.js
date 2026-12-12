@@ -138,10 +138,14 @@ export default async function handler(req, res) {
         success: true,
         walletBalance: Number(profile.balance || 0),
         trialAvailable:
-          settings.trial_enabled &&
-          (previousTrials || []).length === 0,
-        trialDurationSeconds: settings.trial_duration_seconds,
-        ratePerMinute: Number(settings.rate_per_minute),
+  hostProfileId !== "20d4cd14-f7d7-410e-a0b4-99c11caf7bc6" &&
+  settings.trial_enabled &&
+  (previousTrials || []).length === 0,
+trialDurationSeconds: settings.trial_duration_seconds,
+ratePerMinute:
+  hostProfileId === "20d4cd14-f7d7-410e-a0b4-99c11caf7bc6"
+    ? 0
+    : Number(settings.rate_per_minute),
       });
     }
 

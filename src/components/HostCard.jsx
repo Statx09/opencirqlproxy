@@ -24,6 +24,7 @@ const {
 
   const payment = host?.payment_methods || {};
 const isNova = host?.id === "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";
+const isAlex = host?.id === "20d4cd14-f7d7-410e-a0b4-99c11caf7bc6";
   const messageRate = payment.messages?.enabled ? Number(payment.messages?.ratePerMessage ?? 0) : 0;
   const pictureRate = payment.pictures?.enabled ? Number(payment.pictures?.ratePerPicture ?? 0) : 0;
   const voiceNoteRate = payment.voiceNotes?.enabled ? Number(payment.voiceNotes?.ratePerNote ?? 0) : 0;
@@ -35,9 +36,11 @@ const isNova = host?.id === "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";
   host?.expressions || host?.expression_badges
 );
 
-  const intents = normalizeArray(
+    const intents = normalizeArray(
     host?.intents || host?.intent_tags
   ).slice(0, 5);
+
+  if (isAlex) intents.push("AI Video Calls Available");
   const normalizedTopics = useMemo(() => {
     if (!topics) return [];
     if (Array.isArray(topics)) return topics;
@@ -179,22 +182,34 @@ console.log("HOSTCARD normalized", expressions);
           />
 
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 0, marginLeft: "auto", paddingRight: variant === "feed" ? 0 : 55, position: "relative", top: variant === "expanded" || variant === "feed" ? 0 : 108 }}>
-            {messageRate > 0 && <span style={rateItem}><MessageCircle size={16} strokeWidth={2.2} />${messageRate.toFixed(2)}</span>}
-            {pictureRate > 0 && <span style={rateItem}><Image size={16} strokeWidth={2.2} />${pictureRate.toFixed(2)}</span>}
-            {voiceNoteRate > 0 && <span style={rateItem}><Mic size={16} strokeWidth={2.2} />${voiceNoteRate.toFixed(2)}</span>}
-            {isNova ? (
-              <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
-                <Video size={16} strokeWidth={2.2} />Free
-              </span>
-            ) : (
-              <>
-                {voiceRate > 0 && <span style={rateItem}><Phone size={16} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min</span>}
-                {videoRate > 0 && <span style={rateItem}><Video size={16} strokeWidth={2.2} />${videoRate.toFixed(2)}/min</span>}
-              </>
-            )}
-          </div>
-        </div>
+            {isAlex ? (
+  <>
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}><MessageCircle size={16} />Messages Free</span>
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}><Image size={16} />Pictures Free</span>
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}><Mic size={16} />Voice notes Free</span>
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}><Phone size={16} />Voice calls Free</span>
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}><Video size={16} />Video calls Free</span>
+  </>
+) : (
+  <>
+    {messageRate > 0 && <span style={rateItem}><MessageCircle size={16} strokeWidth={2.2} />${messageRate.toFixed(2)}</span>}
+    {pictureRate > 0 && <span style={rateItem}><Image size={16} strokeWidth={2.2} />${pictureRate.toFixed(2)}</span>}
+    {voiceNoteRate > 0 && <span style={rateItem}><Mic size={16} strokeWidth={2.2} />${voiceNoteRate.toFixed(2)}</span>}
+    {isNova ? (
+      <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
+        <Video size={16} strokeWidth={2.2} />Free
+      </span>
+    ) : (
+      <>
+        {voiceRate > 0 && <span style={rateItem}><Phone size={16} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min</span>}
+        {videoRate > 0 && <span style={rateItem}><Video size={16} strokeWidth={2.2} />${videoRate.toFixed(2)}/min</span>}
+      </>
+    )}
+  </>
+)}
 
+        </div>
+          </div>
         <div style={{ ...nameStyle, fontSize: variant === "feed" ? 30 : nameStyle.fontSize }}>{displayName}{host.is_verified && <span title="Selfie verified" aria-label="Selfie verified" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: 12, color: "#38BDF8", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", verticalAlign: "middle" }}><BadgeCheck size={22} color="#38BDF8" style={{ flexShrink: 0 }} /><span>Verified</span></span>}</div>
 
 {host.headline && (

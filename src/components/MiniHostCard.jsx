@@ -27,6 +27,7 @@ function MiniHostCard({ host, user, onAction }) {
 
   const h = useMemo(() => normalizeHost(host), [host]);
   const isNova = h.id === "4e349a91-60a1-4dc7-ac29-2ee29c1ac9f6";
+  const isAlex = h.id === "20d4cd14-f7d7-410e-a0b4-99c11caf7bc6";
   const payment = h.payment_methods || {};
   const messageRate = payment.messages?.enabled ? Number(payment.messages?.ratePerMessage ?? 0) : 0;
   const pictureRate = payment.pictures?.enabled ? Number(payment.pictures?.ratePerPicture ?? 0) : 0;
@@ -160,32 +161,32 @@ console.log("BANNER:", h.banner);
     </div>
   </div>
   <div style={rateColumn}>
-        {isNova ? (
-      <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
-        <Video size={13} strokeWidth={2.2} />Free
-      </span>
-    ) : (
-      <>
-        {voiceRate > 0 && (
-          <span style={{ ...rateItem, color: "#22c55e", textShadow: "0 0 5px rgba(34,197,94,.55), 0 0 10px rgba(34,197,94,.25)" }}>
-            <Phone size={13} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min
-          </span>
-        )}
-        {videoRate > 0 && (
-          <span style={{ ...rateItem, color: "#22c55e", textShadow: "0 0 5px rgba(34,197,94,.55), 0 0 10px rgba(34,197,94,.25)" }}>
-            <Video size={13} strokeWidth={2.2} />${videoRate.toFixed(2)}/min
-          </span>
-        )}
-      </>
-    )}
-  </div>
-  <div style={interactionHint}>
-    <span style={gestureArrows}>&#x2039;&nbsp;&nbsp;&#x203A;</span>
-    <span style={gestureExpand}>&#x2922;</span>
-  </div>
+  {isAlex ? (
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
+      <Video size={13} strokeWidth={2.2} /> All Free
+    </span>
+  ) : isNova ? (
+    <span style={{ ...rateItem, color: "#22c55e", fontWeight: 800 }}>
+      <Video size={13} strokeWidth={2.2} />Free
+    </span>
+  ) : (
+    <>
+      {voiceRate > 0 && (
+        <span style={{ ...rateItem, color: "#22c55e", textShadow: "0 0 5px rgba(34,197,94,.55), 0 0 10px rgba(34,197,94,.25)" }}>
+          <Phone size={13} strokeWidth={2.2} />${voiceRate.toFixed(2)}/min
+        </span>
+      )}
+      {videoRate > 0 && (
+        <span style={{ ...rateItem, color: "#22c55e", textShadow: "0 0 5px rgba(34,197,94,.55), 0 0 10px rgba(34,197,94,.25)" }}>
+          <Video size={13} strokeWidth={2.2} />${videoRate.toFixed(2)}/min
+        </span>
+      )}
+    </>
+  )}
 </div>
 
- {/* EXPRESSIONS */}
+  </div>
+  {/* EXPRESSIONS */}
 <ExpressionBadges
   badges={h.expressions || []}
   max={5}

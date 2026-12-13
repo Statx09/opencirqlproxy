@@ -9,11 +9,13 @@ import ProfileVerificationCard from "../ProfileVerificationCard";
 export default function ProfileTab({ user, onViewCard, onProfileSaved, onShareToFeed }) {
   const [tab, setTab] = useState("profile");
   const [loading, setLoading] = useState(false);
+  const [showPromotionModal, setShowPromotionModal] = useState(false);
 
   const {
     profile,
     loading: profileLoading,
     updateProfile,
+    reload,
     uploadAvatar,
     uploadBanner,
     uploadGallery,
@@ -283,8 +285,9 @@ console.log("PROFILE UPSERT RESULT:", JSON.stringify({ data, error }, null, 2));
       return;
     }
 
-    onProfileSaved?.();
-    alert("Profile saved");
+    await reload();
+onProfileSaved?.();
+alert("Profile saved");
   };
 
   return (
@@ -317,21 +320,36 @@ console.log("PROFILE UPSERT RESULT:", JSON.stringify({ data, error }, null, 2));
     </label>
   </div>
       {/* PROFILE ACTIONS */}
-      {(onViewCard || onShareToFeed) && (
-        <div style={{ ...logoutRow, gap: 8 }}>
+      {(onViewCard || onShareToFeed || profile?.profile_slug) && (
+        <div style={{ ...logoutRow, gap: 8, flexWrap: "wrap" }}>
           {onViewCard && (
             <button type="button" onClick={onViewCard} style={uploadBtnSmall}>
               View My Card
             </button>
           )}
+
           {onShareToFeed && (
-            <button type="button" disabled={!profile || loading} onClick={() => onShareToFeed(profile)} style={uploadBtnSmall}>
+            <button
+              type="button"
+              disabled={!profile || loading}
+              onClick={() => onShareToFeed(profile)}
+              style={uploadBtnSmall}
+            >
               Share to Feed
+            </button>
+          )}
+
+          {profile?.profile_slug && (
+            <button
+              type="button"
+              onClick={() => setShowPromotionModal(true)}
+              style={uploadBtnSmall}
+            >
+              Promote My Profile
             </button>
           )}
         </div>
       )}
-
   {/* AVATAR */}
   <div style={avatarWrap}>
           <img
@@ -505,7 +523,7 @@ if (url) setAvatarUrl(url);
                 fontSize: 12,
               }}
             >
-              {topic} �
+              {topic}
             </button>
           ))}
         </div>
@@ -1009,6 +1027,105 @@ if (url) setAvatarUrl(url);
           </div>
         </div>
       )}
+{/* ================= PROMOTE PROFILE MODAL ================= */}
+{showPromotionModal && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 1000000,
+      background: "rgba(0,0,0,0.78)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 20,
+    }}
+    onClick={() => setShowPromotionModal(false)}
+  >
+    <div
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        width: "100%",
+        maxWidth: 420,
+        background: "#15151d",
+        border: "1px solid #333",
+        borderRadius: 18,
+        padding: 22,
+        color: "#fff",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <strong style={{ fontSize: 18 }}>Promote My Profile</strong>
+        <button
+          type="button"
+          onClick={() => setShowPromotionModal(false)}
+          style={{ background: "transparent", border: "none", color: "#aaa", fontSize: 23, cursor: "pointer" }}
+        >
+          ×
+        </button>
+      </div>
+
+      <p style={{ color: "#aaa", fontSize: 13, marginBottom: 10 }}>
+        Your personal Cirql profile link
+      </p>
+
+      <div style={{ display: "flex", gap: 8 }}>
+        <input
+          readOnly
+          value={`${window.location.origin}/u/${profile?.profile_slug || ""}`}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            padding: 11,
+            borderRadius: 9,
+            border: "1px solid #444",
+            background: "#09090f",
+            color: "#fff",
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => navigator.clipboard.writeText(`${window.location.origin}/u/${profile?.profile_slug || ""}`)}
+          style={uploadBtnSmall}
+        >
+          Copy
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          const caption = `Connect with me on Cirql!\n${window.location.origin}/u/${profile?.profile_slug || ""}`;
+          navigator.clipboard.writeText(caption);
+        }}
+        style={{ ...uploadBtnSmall, width: "100%", marginTop: 12 }}
+      >
+        Copy Promotional Caption
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          const link = `${window.location.origin}/u/${profile?.profile_slug || ""}`;
+          if (navigator.share) {
+            navigator.share({
+              title: `${profile?.alias || profile?.name || "My"} on Cirql`,
+              text: "Connect with me on Cirql!",
+              url: link,
+            }).catch(() => {});
+          } else {
+            navigator.clipboard.writeText(link);
+            alert("Your profile link has been copied.");
+          }
+        }}
+        style={{ ...uploadBtnSmall, width: "100%", marginTop: 8 }}
+      >
+        Share Profile
+      </button>
+    </div>
+  </div>
+)}
+
 
       {/* ================= ACTIONS ================= */}
       <div style={actions}>

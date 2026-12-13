@@ -1,1 +1,16 @@
-{"rewrites":[{"source":"/go/:path*","destination":"/index.html"}]}
+{
+  "rewrites": [
+    {
+      "source": "/go/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/host/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:path*",
+      "destination": "/index.html"
+    }
+  ]
+}

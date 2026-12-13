@@ -993,6 +993,57 @@ const [networkView, setNetworkView] = useState("main");
   const [activeModal, setActiveModal] = useState(null);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const [selectedHost, setSelectedHost] = useState(null);
+  // Resolve public Cirql member and host profile links.
+  React.useEffect(() => {
+    const path = window.location.pathname;
+    const memberMatch = path.match(/^\/u\/([a-z0-9-]+)\/?$/i);
+    const hostMatch = path.match(/^\/host\/([a-z0-9-]+)\/?$/i);
+
+    if (!memberMatch && !hostMatch) return;
+
+    let cancelled = false;
+
+    async function resolvePublicProfile() {
+      const isHost = Boolean(hostMatch);
+      const slug = (isHost ? hostMatch[1] : memberMatch[1]).toLowerCase();
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq(isHost ? "public_slug" : "profile_slug", slug)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      if (
+        error ||
+        !data ||
+        (isHost && data.user_id && data.is_ai !== true) ||
+        (!isHost && (data.is_ai === true || !data.user_id))
+      ) {
+        console.warn("PUBLIC PROFILE NOT FOUND:", slug, error);
+        return;
+      }
+
+      if (isHost) {
+        setSelectedProfile(null);
+        setSelectedHost(data);
+      } else {
+        setSelectedHost(null);
+        setSelectedProfile(data);
+      }
+
+      setActiveModal("profile");
+    }
+
+    resolvePublicProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+
 
   // Theme
   const { theme, isDark, toggleTheme } = useTheme();
@@ -1195,11 +1246,13 @@ React.useEffect(() => {
 
     let profile = null;
 
-    if (status.user_id) {
+    const profileLookup = status.post_type === "profile_share" ? { column: "id", value: status.topic } : { column: "user_id", value: status.user_id };
+
+    if (profileLookup.value) {
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
-        .select("id, user_id, alias, name, avatar_url")
-        .eq("user_id", status.user_id)
+        .select("*")
+        .eq(profileLookup.column, profileLookup.value)
         .maybeSingle();
 
       if (profileError) {

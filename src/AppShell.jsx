@@ -13,13 +13,19 @@ export default function AppShell() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
 
+  const publicPath = typeof window !== "undefined" ? window.location.pathname : "";
+  const hostSlug = publicPath.match(/^\/host\/([a-z0-9-]+)\/?$/i)?.[1]?.toLowerCase() || null;
+  const memberSlug = publicPath.match(/^\/u\/([a-z0-9-]+)\/?$/i)?.[1]?.toLowerCase() || null;
   const profileId =
     typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("profile")
       : null;
+  const publicColumn = hostSlug ? "public_slug" : memberSlug ? "profile_slug" : null;
+  const publicSlug = hostSlug || memberSlug;
+  const hasSharedProfileRoute = Boolean(profileId || publicSlug);
 
   useEffect(() => {
-    if (!profileId) {
+    if (!hasSharedProfileRoute) {
       setSharedProfile(null);
       setProfileError("");
       return;
@@ -32,11 +38,11 @@ export default function AppShell() {
       setProfileError("");
       setSharedProfile(null);
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", profileId)
-        .maybeSingle();
+      let profileQuery = supabase.from("profiles").select("*");
+      profileQuery = profileId
+        ? profileQuery.eq("id", profileId)
+        : profileQuery.eq(publicColumn, publicSlug);
+      const { data, error } = await profileQuery.maybeSingle();
 
       if (cancelled) return;
 
@@ -47,6 +53,11 @@ export default function AppShell() {
         return;
       }
 
+      if (!profileId && ((publicColumn === "public_slug" && data.user_id && data.is_ai !== true) || (publicColumn === "profile_slug" && (data.is_ai === true || !data.user_id)))) {
+        setProfileError("This profile could not be found.");
+        setProfileLoading(false);
+        return;
+      }
       setSharedProfile(normalizeHost(data));
       setProfileLoading(false);
     }
@@ -56,7 +67,7 @@ export default function AppShell() {
     return () => {
       cancelled = true;
     };
-  }, [profileId]);
+  }, [profileId, publicColumn, publicSlug, hasSharedProfileRoute]);
 
   if (user === undefined) {
     return <div>Loading...</div>;
@@ -66,7 +77,7 @@ if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
   return <NovaTestScreen user={user} />;
 }
 
-  if (profileId) {
+  if (hasSharedProfileRoute) {
     return (
       <div
         style={{
@@ -87,7 +98,7 @@ if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
           <div style={{ textAlign: "center" }}>
             <p>{profileError}</p>
             <button onClick={() => window.location.assign("/")}>
-              Explore UpCall
+              Explore Cirql
             </button>
           </div>
         )}

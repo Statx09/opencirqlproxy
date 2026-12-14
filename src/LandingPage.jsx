@@ -994,6 +994,15 @@ const [networkView, setNetworkView] = useState("main");
   const [selectedProfile, setSelectedProfile] = useState(null);
   const [selectedHost, setSelectedHost] = useState(null);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("openProfile") !== "1") return;
+    setActiveModal("userProfile");
+    url.searchParams.delete("openProfile");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }, [user?.id]);
+
 // Theme
   const { theme, isDark, toggleTheme } = useTheme();
 

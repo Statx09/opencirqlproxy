@@ -18,11 +18,11 @@ export function useUser() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const login = async () => {
+  const login = async (redirectTo) => {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: redirectTo || window.location.origin,
       },
     });
   };

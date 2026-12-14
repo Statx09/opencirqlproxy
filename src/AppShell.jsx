@@ -24,6 +24,15 @@ export default function AppShell() {
   const publicSlug = hostSlug || memberSlug;
   const hasSharedProfileRoute = Boolean(profileId || publicSlug);
 
+  const handlePublicSignup = () => {
+    const destination = window.location.origin + "/?openProfile=1";
+    if (user) {
+      window.location.assign(destination);
+      return;
+    }
+    login(destination);
+  };
+
   useEffect(() => {
     if (!hasSharedProfileRoute) {
       setSharedProfile(null);
@@ -115,14 +124,8 @@ if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
             <HostCard
               host={sharedProfile}
               variant="expanded"
-              onClose={() => window.location.assign("/")}
-              onAction={() => {
-                if (user) {
-                  window.location.assign("/");
-                } else {
-                  login();
-                }
-              }}
+              onClose={handlePublicSignup}
+              onAction={handlePublicSignup}
             />
 
             <div
@@ -133,21 +136,12 @@ if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
                 right: 12,
                 zIndex: 5,
                 textAlign: "center",
-                pointerEvents: "none",
+                pointerEvents: "auto",
               }}
             >
-              <span
-                style={{
-                  display: "inline-block",
-                  padding: "8px 14px",
-                  borderRadius: 20,
-                  background: "rgba(0,0,0,0.7)",
-                  color: "#fff",
-                  fontSize: 12,
-                }}
-              >
-                Discover more people on Cirql
-              </span>
+              <button type="button" onClick={handlePublicSignup} style={{ width: "100%", maxWidth: 390, padding: "14px 20px", border: "none", borderRadius: 999, background: "linear-gradient(135deg, #7c3aed, #2563eb)", color: "#fff", fontSize: 14, fontWeight: 750, cursor: "pointer", boxShadow: "0 6px 24px rgba(0,0,0,0.4)" }}>
+                Sign up to proceed
+              </button>
             </div>
           </div>
         )}

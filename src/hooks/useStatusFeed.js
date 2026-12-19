@@ -35,6 +35,7 @@ export default function useStatusFeed() {
         headline,
         avatar_url,
         banner_url,
+        payment_methods,
         expression_badges,
         intent_tags,
         topics

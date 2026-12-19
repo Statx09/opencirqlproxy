@@ -469,6 +469,8 @@ export default function CirqlXAdminReview({ user }) {
           : "Connect official @Cirlq_ account"}
       </button>
 
+      <details style={{ marginBottom: 18, border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, background: "rgba(255,255,255,0.035)" }}>
+        <summary style={{ cursor: "pointer", padding: 14, fontWeight: 750 }}>Create Synthetic Host Conversation Request</summary>
       <form onSubmit={createSyntheticHostRequest} style={{ marginBottom: 18, padding: 16, border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, background: "rgba(255,255,255,0.035)" }}>
         <div style={{ fontSize: 16, fontWeight: 750, marginBottom: 12 }}>Create Synthetic Host Conversation Request</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
@@ -516,6 +518,7 @@ export default function CirqlXAdminReview({ user }) {
         <div style={{ fontSize: 11, opacity: 0.7, marginTop: 10 }}>The request budget will be reserved from the admin wallet when you create the request.</div>
         <button type="submit" style={{ ...styles.button, marginTop: 12 }} disabled={Boolean(workingId)}>{workingId === "creating" ? "Creating request..." : "Create Conversation Request"}</button>
       </form>
+      </details>
 
       <div style={styles.toolbar}>
         <select

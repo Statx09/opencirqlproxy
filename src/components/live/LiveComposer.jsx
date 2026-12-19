@@ -81,8 +81,14 @@ export default function LiveComposer({ onPost, onCreateRequest }) {
           >
             <option value="">Choose a HostCard to share</option>
             <option value="97503b63-0d21-47dd-a1b3-1265db546808">Anushka</option>
-            <option value="bb60e294-da5a-445c-ab61-85bf11b2acac">Esihle Bala</option>
+            <option value="44ab76c1-bc23-4d45-82f5-96d39b263952">Ardi Santoso</option>
+            <option value="7e46e0fd-b09e-469f-9814-ea728ac003d9">Arissa Binti Amir</option>
             <option value="03ebee39-0443-45e5-b7af-47b9c4ef3b30">Devon Davis</option>
+            <option value="cb373ea0-7203-4647-8e18-4f41facd29fd">Ece Demir</option>
+            <option value="bb60e294-da5a-445c-ab61-85bf11b2acac">Esihle Bala</option>
+            <option value="e492f25f-738b-47fe-97d5-5981aec4db53">Kate L</option>
+            <option value="1af1885d-5fd9-452f-9f19-f166b0307677">Leah Van Heerden</option>
+            <option value="4384e63a-0d95-4f9d-862d-714349ef71fd">Tamzyn Luvulots</option>
           </select>
         ) : postType !== "moment" && (
           <input

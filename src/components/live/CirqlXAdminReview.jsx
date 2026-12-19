@@ -5,6 +5,17 @@ import { toPng } from "html-to-image";
 
 const ADMIN_ID = "36802a31-ed44-4b15-8b90-1790e950b893";
 
+const SYNTHETIC_HOSTS = [
+  { id: "fe861a4a-0d5a-487b-8b7b-d0030f775d3d", name: "Anushka" },
+  { id: "bd1794be-2525-4d46-91e1-3f3c989210db", name: "Ardi Santoso" },
+  { id: "444c117b-c321-4407-a1f1-b08cab589a92", name: "Arissa Binti Amir" },
+  { id: "c6b3b92f-b9cc-4fbc-8e87-096ba0981423", name: "Devon Davis" },
+  { id: "c81fcf69-71ab-4f9b-874c-002c63dac130", name: "Ece Demir" },
+  { id: "d1a5225c-1397-4a85-aa1f-507db1d8727e", name: "Esihle Bala" },
+  { id: "8e72a814-4671-4802-a1b1-1427d36853b6", name: "Kate L" },
+  { id: "e102fbc7-7c37-4581-ae06-63243b90a06f", name: "Leah Van Heerden" },
+  { id: "807546b9-b6c8-43ba-8ae8-e7602733d4d9", name: "Tamzyn Luvulots" },
+];
 const styles = {
   root: {
     padding: 16,
@@ -157,6 +168,15 @@ export default function CirqlXAdminReview({ user }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [requestHostId, setRequestHostId] = useState("");
+  const [requestTopic, setRequestTopic] = useState("");
+  const [requestDescription, setRequestDescription] = useState("");
+  const [requestAcceptance, setRequestAcceptance] = useState("review");
+  const [requestMessageRate, setRequestMessageRate] = useState("0.10");
+  const [requestVoiceRate, setRequestVoiceRate] = useState("0.60");
+  const [requestVideoRate, setRequestVideoRate] = useState("0.60");
+  const [requestBudget, setRequestBudget] = useState("");
+  const [requestExpiry, setRequestExpiry] = useState("24");
 
   const loadSubmissions = useCallback(async () => {
     setLoading(true);
@@ -176,7 +196,7 @@ export default function CirqlXAdminReview({ user }) {
       const requestStatusIds = submissionRows.filter((item) => item.post_type === "chat_request").map((item) => item.status_id);
       let requestRows = [];
       if (requestStatusIds.length > 0) {
-        const { data: requests, error: requestError } = await supabase.from("conversation_requests").select("live_status_id, topic, description, acceptance_mode, offer_message_rate, offer_voice_rate, offer_video_rate, budget_total, currency, expires_at").in("live_status_id", requestStatusIds);
+        const { data: requests, error: requestError } = await supabase.from("conversation_requests").select("live_status_id, host_id, topic, description, acceptance_mode, offer_message_rate, offer_voice_rate, offer_video_rate, budget_total, currency, expires_at").in("live_status_id", requestStatusIds);
         if (requestError) throw requestError;
         requestRows = requests || [];
       }
@@ -191,6 +211,48 @@ export default function CirqlXAdminReview({ user }) {
   useEffect(() => {
     loadSubmissions();
   }, [loadSubmissions]);
+
+  async function createSyntheticHostRequest(event) {
+    event.preventDefault();
+    if (workingId) return;
+
+    setError("");
+    setNotice("");
+
+    if (!requestHostId) { setError("Please select a synthetic host."); return; }
+    if (!requestTopic.trim()) { setError("Please enter a conversation topic."); return; }
+    if (!requestBudget || Number(requestBudget) <= 0) { setError("Please enter a valid request budget."); return; }
+
+    setWorkingId("creating");
+
+    try {
+      const { data, error: rpcError } = await supabase.rpc("admin_create_synthetic_host_conversation_request", {
+        p_host_id: requestHostId,
+        p_topic: requestTopic.trim(),
+        p_description: requestDescription.trim() || null,
+        p_acceptance_mode: requestAcceptance,
+        p_offer_message_rate: Number(requestMessageRate),
+        p_offer_voice_rate: Number(requestVoiceRate),
+        p_offer_video_rate: Number(requestVideoRate),
+        p_budget_total: Number(requestBudget),
+        p_expiry_hours: Number(requestExpiry),
+      });
+
+      if (rpcError) throw rpcError;
+      if (!data?.success) throw new Error("The request could not be created.");
+
+      const selectedHost = SYNTHETIC_HOSTS.find((host) => host.id === requestHostId);
+      setNotice(`Conversation Request successfully created for ${selectedHost?.name || "synthetic host"}. It is now pending review.`);
+      setRequestTopic("");
+      setRequestDescription("");
+      setRequestBudget("");
+      await loadSubmissions();
+    } catch (err) {
+      setError(err.message || "Could not create the Conversation Request.");
+    } finally {
+      setWorkingId("");
+    }
+  }
 
   async function connectOfficialX() {
     if (connecting) return;
@@ -406,6 +468,54 @@ export default function CirqlXAdminReview({ user }) {
           ? "Connecting to X..."
           : "Connect official @Cirlq_ account"}
       </button>
+
+      <form onSubmit={createSyntheticHostRequest} style={{ marginBottom: 18, padding: 16, border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, background: "rgba(255,255,255,0.035)" }}>
+        <div style={{ fontSize: 16, fontWeight: 750, marginBottom: 12 }}>Create Synthetic Host Conversation Request</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Synthetic host
+            <select required style={styles.select} value={requestHostId} onChange={(event) => setRequestHostId(event.target.value)}>
+              <option value="">Select a host</option>
+              {SYNTHETIC_HOSTS.map((host) => <option key={host.id} value={host.id}>{host.name}</option>)}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Conversation topic
+            <input required maxLength={120} style={styles.input} value={requestTopic} onChange={(event) => setRequestTopic(event.target.value)} placeholder="e.g. Casual chat and friendship" />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Acceptance mode
+            <select style={styles.select} value={requestAcceptance} onChange={(event) => setRequestAcceptance(event.target.value)}>
+              <option value="review">Review requests</option>
+              <option value="instant">Instant acceptance</option>
+            </select>
+          </label>
+        </div>
+        <label style={{ display: "grid", gap: 5, fontSize: 12, marginTop: 10 }}>Description
+          <textarea maxLength={2000} rows={3} style={styles.input} value={requestDescription} onChange={(event) => setRequestDescription(event.target.value)} placeholder="Describe the conversation..." />
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10, marginTop: 10 }}>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Message rate ($)
+            <input type="number" min="0" step="0.0001" required style={styles.input} value={requestMessageRate} onChange={(event) => setRequestMessageRate(event.target.value)} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Voice rate ($/min)
+            <input type="number" min="0" step="0.0001" required style={styles.input} value={requestVoiceRate} onChange={(event) => setRequestVoiceRate(event.target.value)} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Video rate ($/min)
+            <input type="number" min="0" step="0.0001" required style={styles.input} value={requestVideoRate} onChange={(event) => setRequestVideoRate(event.target.value)} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Request budget ($)
+            <input type="number" min="0.01" step="0.01" required style={styles.input} value={requestBudget} onChange={(event) => setRequestBudget(event.target.value)} placeholder="e.g. 10.00" />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 12 }}>Expiry
+            <select style={styles.select} value={requestExpiry} onChange={(event) => setRequestExpiry(event.target.value)}>
+              <option value="24">24 hours</option>
+              <option value="48">48 hours</option>
+              <option value="72">72 hours</option>
+              <option value="168">7 days</option>
+            </select>
+          </label>
+        </div>
+        <div style={{ fontSize: 11, opacity: 0.7, marginTop: 10 }}>The request budget will be reserved from the admin wallet when you create the request.</div>
+        <button type="submit" style={{ ...styles.button, marginTop: 12 }} disabled={Boolean(workingId)}>{workingId === "creating" ? "Creating request..." : "Create Conversation Request"}</button>
+      </form>
 
       <div style={styles.toolbar}>
         <select
@@ -649,8 +759,14 @@ export default function CirqlXAdminReview({ user }) {
                   opacity: 0.65,
                 }}
               >
-                Consent recorded: {formatDate(submission.consent_at)}
-                <br />
+                {submission.conversation_request?.host_id ? (
+                  <div>Admin-created synthetic host request</div>
+                ) : (
+                  <>
+                    Consent recorded: {formatDate(submission.consent_at)}
+                    <br />
+                  </>
+                )}
                 Post created: {formatDate(submission.post_created_at)}
               </div>
 

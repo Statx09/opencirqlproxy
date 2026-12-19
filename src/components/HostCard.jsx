@@ -704,14 +704,15 @@ const expressionChip = {
 };
 
 const rateItem = {
-  color: "rgba(255,255,255,0.95)",
-  fontSize: 12,
-  fontWeight: 800,
+  color: "#22c55e",
+  fontSize: 16,
+  fontWeight: 900,
   whiteSpace: "nowrap",
   display: "flex",
   alignItems: "center",
   justifyContent: "flex-end",
   gap: 7,
+  textShadow: "0 0 5px rgba(34,197,94,.55), 0 0 10px rgba(34,197,94,.25)",
 };
 
 const identityRow = {

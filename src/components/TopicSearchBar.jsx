@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 export default function TopicSearchBar({
@@ -7,6 +6,9 @@ export default function TopicSearchBar({
   onChange,
   filter = "all",
   onFilterChange,
+  hostType = "all",
+  onHostTypeChange,
+  showHostType = false,
   darkGlass = false,
 }) {
   const [open, setOpen] = useState(false);
@@ -25,6 +27,21 @@ export default function TopicSearchBar({
     { id: "promotion", label: "Promotion" },
     { id: "freelancers", label: "Freelancers" },
   ];
+
+  const buttonStyle = (active) => ({
+    height: 28,
+    padding: "0 8px",
+    border: "none",
+    borderRadius: 7,
+    background: active
+      ? "rgba(124,58,237,.55)"
+      : "transparent",
+    color: "#fff",
+    fontSize: 11,
+    fontWeight: active ? 700 : 500,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  });
 
   return (
     <div style={{ position: "relative", width: "100%" }}>
@@ -49,6 +66,39 @@ export default function TopicSearchBar({
             boxSizing: "border-box",
           }}
         />
+
+        {showHostType && (
+          <div
+            style={{
+              position: "absolute",
+              right: 44,
+              top: 7,
+              height: 28,
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              padding: 2,
+              borderRadius: 9,
+              background: "rgba(255,255,255,.09)",
+              border: "1px solid rgba(255,255,255,.13)",
+            }}
+          >
+            {[
+              { id: "all", label: "All" },
+              { id: "people", label: "People" },
+              { id: "ai", label: "AI Hosts" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onHostTypeChange?.(item.id)}
+                style={buttonStyle(hostType === item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <button
           type="button"
@@ -103,10 +153,7 @@ export default function TopicSearchBar({
                 width: "100%",
                 padding: "9px 10px",
                 textAlign: "left",
-                background:
-                  filter === f.id
-                    ? "rgba(124,58,237,.3)"
-                    : "transparent",
+                background: filter === f.id ? "rgba(124,58,237,.3)" : "transparent",
                 color: "#fff",
                 border: "none",
                 borderRadius: 8,
@@ -121,6 +168,7 @@ export default function TopicSearchBar({
     </div>
   );
 }
+
 
 
 

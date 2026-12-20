@@ -23,6 +23,7 @@ export default function DiscoveryPage({
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [hostType, setHostType] = useState("all");
 
   // Session-only dismissed cards
   const [dismissedIds, setDismissedIds] = useState([]);
@@ -110,6 +111,8 @@ export default function DiscoveryPage({
       const name = h.name?.toLowerCase() || "";
       const topics = (h.topics || []).join(" ").toLowerCase();
       const intents = (h.intents || []).join(" ").toLowerCase();
+      if (hostType === "people" && h.is_ai !== false) return false;
+      if (hostType === "ai" && h.is_ai !== true) return false;
 
       const matchesSearch =
         name.includes(q) ||
@@ -232,16 +235,7 @@ export default function DiscoveryPage({
         searchableText.includes(keyword)
       );
     });
-
-    console.log(
-      "FILTERED:",
-      result.map((h) => ({
-        alias: h.alias,
-        name: h.name,
-      }))
-    );
-
-    // Pin Ciri only on the default landing view.
+// Pin Ciri only on the default landing view.
     if (!query.trim() && filter === "all") {
       const ciriIndex = result.findIndex((h) =>
         [h.alias, h.name, h.username, h.display_name].some(
@@ -268,7 +262,8 @@ export default function DiscoveryPage({
     }
 
     return result;
-    }, [hosts, query, filter]);
+    }, [hosts, query, filter, hostType]);
+
   const displayedHosts = useMemo(() => {
     if (!defaultGridView || rotationTick === 0) return filtered;
 
@@ -351,6 +346,9 @@ export default function DiscoveryPage({
   onChange={setQuery}
   filter={filter}
   onFilterChange={setFilter}
+  hostType={hostType}
+  onHostTypeChange={setHostType}
+  showHostType
 />
 
       </div>
@@ -465,42 +463,3 @@ const topButton = (theme) => ({
     "transform .18s ease, box-shadow .18s ease, background .18s ease",
   WebkitTapHighlightColor: "transparent",
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

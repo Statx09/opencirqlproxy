@@ -25,7 +25,7 @@ export default function AppShell() {
   const hasSharedProfileRoute = Boolean(profileId || publicSlug);
 
   const handlePublicSignup = () => {
-    const destination = window.location.origin + "/?openProfile=1";
+    const destination = window.location.origin + window.location.pathname + window.location.search + window.location.hash;
     if (user) {
       window.location.assign(destination);
       return;
@@ -85,6 +85,10 @@ export default function AppShell() {
 if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
   return <NovaTestScreen user={user} />;
 }
+
+  if (hasSharedProfileRoute && user && sharedProfile) {
+    return <LandingPage user={user} initialPublicHost={sharedProfile} />;
+  }
 
   if (hasSharedProfileRoute) {
     return (
@@ -157,3 +161,5 @@ if (new URLSearchParams(window.location.search).get("nova-test") === "1") {
     />
   );
 }
+
+

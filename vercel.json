@@ -11,6 +11,10 @@
     {
       "source": "/u/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/extension",
+      "destination": "/index.html"
     }
   ]
 }

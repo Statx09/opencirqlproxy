@@ -39,6 +39,7 @@ const isAlex = host?.id === "20d4cd14-f7d7-410e-a0b4-99c11caf7bc6";
     const intents = normalizeArray(
     host?.intents || host?.intent_tags
   ).slice(0, 5);
+  if (host?.is_ai === true) intents.unshift("AI Host");
 
   if (isAlex) intents.push("AI Video Calls Available");
   const normalizedTopics = useMemo(() => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+﻿import React, { useEffect, useState, useCallback } from "react";
 
 import HostCard from "./components/HostCard";
 import NovaTestScreen from "./components/NovaTestScreen";
@@ -2172,7 +2172,7 @@ break;
       </div>
 
       <div style={brandTagline}>
-        Social & Support Discovery
+        Human & AI Personalities
       </div>
     </div>
 

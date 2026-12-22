@@ -174,7 +174,7 @@ console.log("BANNER:", h.banner);
 
 
 <div style={chipRow}>
-  {(String(h.alias || h.name || "").trim().toLowerCase() === "ciri" ? ["Official AI", "Cirql Guide", "Help & Support"] : h.intents.slice(0, 3)).map((t, i) => (
+  {(h.is_ai === true ? ["AI Host"] : []).concat(String(h.alias || h.name || "").trim().toLowerCase() === "ciri" ? ["Official AI", "Cirql Guide", "Help & Support"] : h.intents.slice(0, 3)).map((t, i) => (
     <span
       key={i}
       style={{

@@ -5,6 +5,7 @@ import { useUser } from "./hooks/useUser";
 import { supabase } from "./lib/supabaseClient";
 import { normalizeHost } from "./utils/normalizeHost";
 import NovaTestScreen from "./components/NovaTestScreen";
+import ExtensionPage from "./ExtensionPage";
 
 export default function AppShell() {
   const { user, login, logout } = useUser();
@@ -77,6 +78,10 @@ export default function AppShell() {
       cancelled = true;
     };
   }, [profileId, publicColumn, publicSlug, hasSharedProfileRoute]);
+
+  if (window.location.pathname.replace(/\/+$/, "") === "/extension") {
+    return <ExtensionPage />;
+  }
 
   if (user === undefined) {
     return <div>Loading...</div>;

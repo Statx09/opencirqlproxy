@@ -470,10 +470,7 @@ const sendMessage = async () => {
         if (!token) {
           console.error("AI REPLY: No signed-in session token.");
         } else {
-          const apiUrl =
-            window.location.hostname === "localhost"
-              ? "http://localhost:3000/api/ai-reply"
-              : "https://cirql-ai-chatbot.vercel.app/api/ai-reply";
+          const apiUrl = "https://cirql-ai-chatbot.vercel.app/api/ai-reply";
 
           const response = await fetch(apiUrl, {
             method: "POST",
@@ -914,3 +911,5 @@ const sendBtn = {
   border: "none",
   cursor: "pointer",
 };
+
+

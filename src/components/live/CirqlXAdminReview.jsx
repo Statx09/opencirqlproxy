@@ -168,6 +168,8 @@ export default function CirqlXAdminReview({ user }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [syncingAvatar, setSyncingAvatar] = useState(false);
+  const [avatarSyncMessage, setAvatarSyncMessage] = useState("");
   const [requestHostId, setRequestHostId] = useState("");
   const [requestTopic, setRequestTopic] = useState("");
   const [requestDescription, setRequestDescription] = useState("");
@@ -253,7 +255,43 @@ export default function CirqlXAdminReview({ user }) {
       setWorkingId("");
     }
   }
+async function syncNikolaAvatar() {
+  if (syncingAvatar) return;
 
+  setSyncingAvatar(true);
+  setAvatarSyncMessage("");
+
+  try {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      throw new Error("Please sign in again.");
+    }
+
+    const response = await fetch("/api/anam-sync-nikola-avatar", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Nikola avatar sync failed.");
+    }
+
+    setAvatarSyncMessage(result.message || "Nikola's images synchronized successfully.");
+  } catch (err) {
+    setAvatarSyncMessage(err.message || "Nikola avatar sync failed.");
+  } finally {
+    setSyncingAvatar(false);
+  }
+}
   async function connectOfficialX() {
     if (connecting) return;
 
@@ -468,7 +506,6 @@ export default function CirqlXAdminReview({ user }) {
           ? "Connecting to X..."
           : "Connect official @Cirlq_ account"}
       </button>
-
       <details style={{ marginBottom: 18, border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, background: "rgba(255,255,255,0.035)" }}>
         <summary style={{ cursor: "pointer", padding: 14, fontWeight: 750 }}>Create Synthetic Host Conversation Request</summary>
       <form onSubmit={createSyntheticHostRequest} style={{ marginBottom: 18, padding: 16, border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, background: "rgba(255,255,255,0.035)" }}>

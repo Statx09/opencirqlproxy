@@ -61,7 +61,12 @@ export function useUser() {
 
     window.addEventListener("message", handleExtensionMessage);
 
-    window.parent.postMessage({ type: "CIRQL_EXTENSION_HELLO" }, EXTENSION_ORIGIN);
+    if (window.parent !== window) {
+  window.parent.postMessage(
+    { type: "CIRQL_EXTENSION_HELLO" },
+    EXTENSION_ORIGIN
+  );
+}
 
     return () => {
       subscription.unsubscribe();

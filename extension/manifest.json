@@ -1,0 +1,36 @@
+﻿{
+    "manifest_version":  3,
+    "name":  "Cirql",
+    "version":  "1.0.0",
+    "description":  "Your human and AI personalities, always within reach.",
+    "permissions":  [
+                        "sidePanel",
+                        "identity",
+                        "storage"
+                    ],
+    "host_permissions":  [
+                             "https://joincirql.vercel.app/*",
+                             "https://pjllwvqutytxtskzxwka.supabase.co/*"
+                         ],
+    "background":  {
+                       "service_worker":  "background.js"
+                   },
+    "action":  {
+                   "default_title":  "Open Cirql"
+               },
+    "side_panel":  {
+                       "default_path":  "sidepanel.html"
+                   },
+    "content_scripts":  [
+                            {
+                                "matches":  [
+                                                "http://*/*",
+                                                "https://*/*"
+                                            ],
+                                "js":  [
+                                           "content.js"
+                                       ],
+                                "run_at":  "document_idle"
+                            }
+                        ]
+}
